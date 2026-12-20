@@ -1,5 +1,10 @@
 # TT-Coach: Calibrated Expected Point Value, 4-Stream Dual-Crop Stroke SOTA & Grounded Coaching XAI
 
+[![Live Demo](https://img.shields.io/badge/Live_App-tt--coach--ten.vercel.app-0f766e?style=flat-square)](https://tt-coach-ten.vercel.app/)
+[![CI/CD & k3d](https://github.com/BrunoKreiner/tt-coach/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/BrunoKreiner/tt-coach/actions/workflows/ci-cd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1b365d?style=flat-square)](LICENSE)
+
+**Live App (Installable Phone PWA):** [https://tt-coach-ten.vercel.app/](https://tt-coach-ten.vercel.app/) · **Training Log Bridge:** [varia-chi.vercel.app/training-log](https://varia-chi.vercel.app/training-log)  
 **Author:** Bruno Baptista Kreiner (MSc Data Science, ZHAW · Zurich)  
 **License:** Clean-Room MIT / Apache-2.0 / BSD-3 *(zero GPL-3.0 code; zero non-commercial SMPL/Human3.6M weights)*
 
@@ -30,11 +35,11 @@ flowchart LR
 
 | Pillar | Benchmark & Protocol | Key Verified Result | Reference |
 | :--- | :--- | :--- | :--- |
-| **Tactical EPV (`DQ1`)** | `TT4D` 3D Singles (`359` rallies / `1,518` shots, 5-Fold `GroupKFold`) | **`Brier = 0.2470`** (`+1.60%` skill, `ECE = 3.13%`, `AUC = 0.569`, cluster-bootstrap $p = 0.012\text{–}0.026$). Proved coarse `3×3` zones + 3D player pose beat noisy raw mm 3D trajectories (`0.544 → 0.525`). | [step2b_tt4d_tournament.py](file:///z:/tischtennis/ml/src/tt_epv/models/step2b_tt4d_tournament.py) |
-| **In-Sample Critique (`DQ1`)** | `Extended OpenTTGames` LOVO-CV Replication of Xu & Zhu (2026) | Main-effects 3-ball logistic drops to **`-6.46%` Brier skill** (`Brier = 0.2672`) out-of-sample. | [step2a_tournament.py](file:///z:/tischtennis/ml/src/tt_epv/models/step2a_tournament.py) |
-| **4-Stream Dual-Crop Vision (`DQ2`)** | Unseen `test_1..7` (`N = 323`, incl. 3 left-handed videos; zero test peeking) | **`99.7%` Serve Acc (`100%` in 3-stream)** · **`92.6%` Calibrated Wing** (`93.0%` visible; **`99.2%`** on `74%` confident strokes `p >= 0.80`) · **`86.4%` Coarse 3-Way** · **`79.9%` Tech-6** · **`73.4%` Joint-12** (`+31.9 pp` over `3.67 MB` edge CNN) · **`~39–54 s`/set** on RTX 3090. | [step3h_dual_crop_sota.py](file:///z:/tischtennis/ml/src/tt_epv/vision/step3h_dual_crop_sota.py), [wing_calibration_fix.py](file:///z:/tischtennis/ml/src/tt_epv/eval/wing_calibration_fix.py) |
-| **Unlabeled Hit Proposals (`DQ3`)** | Gap-Bridged Linear Trajectory Intersection (`test_1..7` ball-tracked, `N = 202`) | **`85.2%` Recall** (`97.0%` Serve recall, `81.1%` F1, **`99.4%` L/R side acc**, **`16.7 ms`** median error) — `8.7×` jump over naive continuous `v_x`. | [gap_bridged_hit_detector.py](file:///z:/tischtennis/ml/src/tt_epv/vision/gap_bridged_hit_detector.py) |
-| **Grounded XAI & Judge (`DQ3`)** | `C1–C8` Concept Bottleneck + 100-Case Adversarial Stress Benchmark | **`74.9%` Concept-to-SOTA Fidelity** (`12` physical scalars) · **Judge F1 = `100.0%`** (`80/80 TP, 0 FP`) · **`100/100` brief pass rate** · **`0` ungrounded numbers** (EN & DE). | [concept_bottleneck.py](file:///z:/tischtennis/ml/src/tt_epv/xai/concept_bottleneck.py), [grounding_refusal_judge.py](file:///z:/tischtennis/ml/src/tt_epv/xai/grounding_refusal_judge.py) |
+| **Tactical EPV (`DQ1`)** | `TT4D` 3D Singles (`359` rallies / `1,518` shots, 5-Fold `GroupKFold`) | **`Brier = 0.2470`** (`+1.60%` skill, `ECE = 3.13%`, `AUC = 0.569`, cluster-bootstrap $p = 0.012\text{–}0.026$). Proved coarse `3×3` zones + 3D player pose beat noisy raw mm 3D trajectories (`0.544 → 0.525`). | [step2b_tt4d_tournament.py](ml/src/tt_epv/models/step2b_tt4d_tournament.py) |
+| **In-Sample Critique (`DQ1`)** | `Extended OpenTTGames` LOVO-CV Replication of Xu & Zhu (2026) | Main-effects 3-ball logistic drops to **`-6.46%` Brier skill** (`Brier = 0.2672`) out-of-sample. | [step2a_tournament.py](ml/src/tt_epv/models/step2a_tournament.py) |
+| **4-Stream Dual-Crop Vision (`DQ2`)** | Unseen `test_1..7` (`N = 323`, incl. 3 left-handed videos; zero test peeking) | **`99.7%` Serve Acc (`100%` in 3-stream)** · **`92.6%` Calibrated Wing** (`93.0%` visible; **`99.2%`** on `74%` confident strokes `p >= 0.80`) · **`86.4%` Coarse 3-Way** · **`79.9%` Tech-6** · **`73.4%` Joint-12** (`+31.9 pp` over `3.67 MB` edge CNN) · **`~39–54 s`/set** on RTX 3090. | [step3h_dual_crop_sota.py](ml/src/tt_epv/vision/step3h_dual_crop_sota.py), [wing_calibration_fix.py](ml/src/tt_epv/eval/wing_calibration_fix.py) |
+| **Unlabeled Hit Proposals (`DQ3`)** | Gap-Bridged Linear Trajectory Intersection (`test_1..7` ball-tracked, `N = 202`) | **`85.2%` Recall** (`97.0%` Serve recall, `81.1%` F1, **`99.4%` L/R side acc**, **`16.7 ms`** median error) — `8.7×` jump over naive continuous `v_x`. | [gap_bridged_hit_detector.py](ml/src/tt_epv/vision/gap_bridged_hit_detector.py) |
+| **Grounded XAI & Judge (`DQ3`)** | `C1–C8` Concept Bottleneck + 100-Case Adversarial Stress Benchmark | **`74.9%` Concept-to-SOTA Fidelity** (`12` physical scalars) · **Judge F1 = `100.0%`** (`80/80 TP, 0 FP`) · **`100/100` brief pass rate** · **`0` ungrounded numbers** (EN & DE). | [concept_bottleneck.py](ml/src/tt_epv/xai/concept_bottleneck.py), [grounding_refusal_judge.py](ml/src/tt_epv/xai/grounding_refusal_judge.py) |
 
 ---
 
@@ -81,16 +86,16 @@ Open **Tab 2 (`AI Auto-Labeler`) → *"Analyze Your Own Match Video (.mp4) on Lo
 ### 3. Docker Compose / Cloud / Databricks
 - **Local Full Stack (Postgres + API):** `docker compose up --build`
 - **Azure Container Apps (`switzerlandnorth`, `min_replicas = 0`):** `cd infra/terraform && terraform init && terraform plan`
-- **Kubernetes CI Smoke Test:** Automated via `k3d` + Helm in [.github/workflows/ci-cd.yml](file:///z:/tischtennis/.github/workflows/ci-cd.yml)
+- **Kubernetes CI Smoke Test:** Automated via `k3d` + Helm in [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)
 - **Databricks Free Edition Lakehouse:** `cd databricks && databricks bundle validate && databricks bundle deploy -t dev`
 
 ---
 
 ## Documentation Index
-- **Coach & Engineer Manual:** [docs/USER_GUIDE.md](file:///z:/tischtennis/docs/USER_GUIDE.md)
-- **Research Paper Draft (LaTeX + BibTeX):** [paper/main.tex](file:///z:/tischtennis/paper/main.tex) · [paper/references.bib](file:///z:/tischtennis/paper/references.bib)
-- **Complete Living Monograph (EN + DE):** [docs/monograph-tactical-epv-and-stroke-recognition.md](file:///z:/tischtennis/docs/monograph-tactical-epv-and-stroke-recognition.md)
-- **Chronological Lab Notebook (Entries 001–019):** [docs/lab-notebook.md](file:///z:/tischtennis/docs/lab-notebook.md)
-- **Architecture Decision Records (`ADR-001`–`003`):** [docs/adr/](file:///z:/tischtennis/docs/adr/)
-- **Interview Defense Guide:** [docs/INTERVIEW_DEFENSE.md](file:///z:/tischtennis/docs/INTERVIEW_DEFENSE.md)
+- **Coach & Engineer Manual:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- **Research Paper Draft (LaTeX + BibTeX):** [paper/main.tex](paper/main.tex) · [paper/references.bib](paper/references.bib)
+- **Complete Living Monograph (EN + DE):** [docs/monograph-tactical-epv-and-stroke-recognition.md](docs/monograph-tactical-epv-and-stroke-recognition.md)
+- **Chronological Lab Notebook (Entries 001–022):** [docs/lab-notebook.md](docs/lab-notebook.md)
+- **Architecture Decision Records (`ADR-001`–`003`):** [docs/adr/](docs/adr/)
+- **Interview Defense Guide:** [docs/INTERVIEW_DEFENSE.md](docs/INTERVIEW_DEFENSE.md)
 - **Companion Training Log App:** [varia-chi.vercel.app/training-log](https://varia-chi.vercel.app/training-log)
