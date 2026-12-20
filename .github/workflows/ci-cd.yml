@@ -70,13 +70,24 @@ jobs:
             --wait --timeout 120s
       - name: Run In-Cluster HTTP Smoke Checks (/health & /api/v1/xai/judge)
         run: |
-          kubectl port-forward svc/tt-ci-tt-sota-api 18000:80 &
-          sleep 4
-          curl -fsS http://127.0.0.1:18000/health | grep '"status":"ok"'
-          curl -fsS -X POST http://127.0.0.1:18000/api/v1/xai/judge \
+          kubectl get pods,svc
+          kubectl port-forward svc/tt-ci-tt-sota-api 18000:80 --address 127.0.0.1 >/tmp/pf.log 2>&1 &
+          PF_PID=$!
+          trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+          HEALTH=""
+          for i in $(seq 1 25); do
+            if HEALTH=$(curl -fsS http://127.0.0.1:18000/health 2>/dev/null); then
+              break
+            fi
+            sleep 1
+          done
+          echo "HEALTH=$HEALTH"
+          echo "$HEALTH" | grep -q '"status":"ok"'
+          JUDGE=$(curl -fsS -X POST http://127.0.0.1:18000/api/v1/xai/judge \
             -H "Content-Type: application/json" \
-            -d '{"draft_text":"Your loop has 90 Hz RPM.","evidence":{"stroke_buckets":{},"sensors":{"spin_rpm_available":false}}}' \
-            | grep '"passed":false'
+            -d '{"draft_text":"Your loop has 90 Hz RPM.","evidence":{"stroke_buckets":{},"sensors":{"spin_rpm_available":false}}}')
+          echo "JUDGE=$JUDGE"
+          echo "$JUDGE" | grep -q '"passed":false'
 
   publish-ghcr:
     name: Publish Container to GitHub Container Registry (ghcr.io)
