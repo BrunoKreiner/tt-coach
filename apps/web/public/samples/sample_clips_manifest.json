@@ -1,0 +1,507 @@
+{
+  "calibrationSource": "train/game_4 (N=173 unseen match strokes)",
+  "conformalThresholds": {
+    "q_scp_90": 0.9462,
+    "q_aps_90": 0.9951
+  },
+  "modelInfo": {
+    "onnxPath": "/models/tt_stroke_student_fp32.onnx",
+    "sizeMb": 3.67,
+    "inputShape": [
+      1,
+      16,
+      3,
+      224,
+      224
+    ],
+    "techLabels": [
+      "serve",
+      "push_chop",
+      "flick",
+      "loop",
+      "block",
+      "lob_smash"
+    ],
+    "wingLabels": [
+      "forehand",
+      "backhand"
+    ]
+  },
+  "samples": [
+    {
+      "id": "sample_01",
+      "title": "Clean Serve (Auto-Logged Singleton)",
+      "stripUrl": "/samples/clip_01_test_test_1_f122.jpg",
+      "videoId": "test/test_1",
+      "frame": 122,
+      "isLeftHandedVideo": false,
+      "groundTruth": {
+        "wing": "backhand",
+        "technique": "serve",
+        "rawTechnique": "serve",
+        "lean": "neutral"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 2.5,
+        "signedTableDepth": 0.95,
+        "inSpeedNorm": 0.5,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.4456,
+          "backhand": 0.5544
+        },
+        "techProbs": {
+          "serve": 0.9286,
+          "push_chop": 0.0225,
+          "flick": 0.0075,
+          "loop": 0.02,
+          "block": 0.0032,
+          "lob_smash": 0.0181
+        },
+        "conformalScp90": [
+          "serve"
+        ],
+        "conformalAps90": [
+          "serve",
+          "push_chop",
+          "loop",
+          "lob_smash",
+          "flick"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.9739,
+          "backhand": 0.0261
+        },
+        "techProbs": {
+          "serve": 0.3905,
+          "push_chop": 0.1463,
+          "flick": 0.0161,
+          "loop": 0.1784,
+          "block": 0.0501,
+          "lob_smash": 0.2186
+        },
+        "balanceOffProb": 0.1013
+      }
+    },
+    {
+      "id": "sample_02",
+      "title": "Backhand Push (Short Over-Table)",
+      "stripUrl": "/samples/clip_02_test_test_4_f7149.jpg",
+      "videoId": "test/test_4",
+      "frame": 7149,
+      "isLeftHandedVideo": false,
+      "groundTruth": {
+        "wing": "backhand",
+        "technique": "push_chop",
+        "rawTechnique": "push",
+        "lean": "right_leaning"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.92,
+        "signedTableDepth": 0.94,
+        "inSpeedNorm": 0.25,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.168,
+          "backhand": 0.832
+        },
+        "techProbs": {
+          "serve": 0.0003,
+          "push_chop": 0.9903,
+          "flick": 0.0047,
+          "loop": 0.0008,
+          "block": 0.0032,
+          "lob_smash": 0.0007
+        },
+        "conformalScp90": [
+          "push_chop"
+        ],
+        "conformalAps90": [
+          "push_chop",
+          "flick",
+          "block"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.0572,
+          "backhand": 0.9428
+        },
+        "techProbs": {
+          "serve": 0.0015,
+          "push_chop": 0.86,
+          "flick": 0.1147,
+          "loop": 0.0061,
+          "block": 0.0029,
+          "lob_smash": 0.0148
+        },
+        "balanceOffProb": 0.2294
+      }
+    },
+    {
+      "id": "sample_03",
+      "title": "Forehand Topspin Loop (RH)",
+      "stripUrl": "/samples/clip_03_test_test_1_f14054.jpg",
+      "videoId": "test/test_1",
+      "frame": 14054,
+      "isLeftHandedVideo": false,
+      "groundTruth": {
+        "wing": "forehand",
+        "technique": "loop",
+        "rawTechnique": "loop",
+        "lean": "right_leaning"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.69,
+        "signedTableDepth": 0.95,
+        "inSpeedNorm": 0.5,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.9699,
+          "backhand": 0.0301
+        },
+        "techProbs": {
+          "serve": 0.0002,
+          "push_chop": 0.0092,
+          "flick": 0.0042,
+          "loop": 0.9779,
+          "block": 0.0012,
+          "lob_smash": 0.0072
+        },
+        "conformalScp90": [
+          "loop"
+        ],
+        "conformalAps90": [
+          "loop",
+          "push_chop",
+          "lob_smash",
+          "flick"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.9911,
+          "backhand": 0.0089
+        },
+        "techProbs": {
+          "serve": 0.0043,
+          "push_chop": 0.0057,
+          "flick": 0.0054,
+          "loop": 0.8178,
+          "block": 0.0147,
+          "lob_smash": 0.1521
+        },
+        "balanceOffProb": 0.8537
+      }
+    },
+    {
+      "id": "sample_04",
+      "title": "Ambiguous BH Block / Counter (2-Choice Conformal Pill!)",
+      "stripUrl": "/samples/clip_04_test_test_1_f241.jpg",
+      "videoId": "test/test_1",
+      "frame": 241,
+      "isLeftHandedVideo": false,
+      "groundTruth": {
+        "wing": "backhand",
+        "technique": "block",
+        "rawTechnique": "block",
+        "lean": "neutral"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.3,
+        "signedTableDepth": 1.32,
+        "inSpeedNorm": 1.5,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.2005,
+          "backhand": 0.7995
+        },
+        "techProbs": {
+          "serve": 0.0014,
+          "push_chop": 0.0017,
+          "flick": 0.0025,
+          "loop": 0.0732,
+          "block": 0.9175,
+          "lob_smash": 0.0037
+        },
+        "conformalScp90": [
+          "block",
+          "loop"
+        ],
+        "conformalAps90": [
+          "block",
+          "loop",
+          "lob_smash",
+          "flick"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.0542,
+          "backhand": 0.9458
+        },
+        "techProbs": {
+          "serve": 0.0329,
+          "push_chop": 0.222,
+          "flick": 0.0207,
+          "loop": 0.3484,
+          "block": 0.2494,
+          "lob_smash": 0.1267
+        },
+        "balanceOffProb": 0.1017
+      }
+    },
+    {
+      "id": "sample_05",
+      "title": "Backhand Banana Flick (Conformal Set)",
+      "stripUrl": "/samples/clip_05_test_test_4_f1960.jpg",
+      "videoId": "test/test_4",
+      "frame": 1960,
+      "isLeftHandedVideo": false,
+      "groundTruth": {
+        "wing": "backhand",
+        "technique": "flick",
+        "rawTechnique": "flick",
+        "lean": "neutral"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.79,
+        "signedTableDepth": 1.05,
+        "inSpeedNorm": 0.38,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.6641,
+          "backhand": 0.3359
+        },
+        "techProbs": {
+          "serve": 0.0138,
+          "push_chop": 0.451,
+          "flick": 0.0641,
+          "loop": 0.4291,
+          "block": 0.0321,
+          "lob_smash": 0.0099
+        },
+        "conformalScp90": [
+          "push_chop",
+          "loop",
+          "flick"
+        ],
+        "conformalAps90": [
+          "push_chop",
+          "loop",
+          "flick",
+          "block",
+          "serve",
+          "lob_smash"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.2845,
+          "backhand": 0.7155
+        },
+        "techProbs": {
+          "serve": 0.039,
+          "push_chop": 0.5102,
+          "flick": 0.063,
+          "loop": 0.1961,
+          "block": 0.1031,
+          "lob_smash": 0.0886
+        },
+        "balanceOffProb": 0.0732
+      }
+    },
+    {
+      "id": "sample_06",
+      "title": "Left-Handed Forehand Loop (Mirror Parity)",
+      "stripUrl": "/samples/clip_06_test_test_3_f3412.jpg",
+      "videoId": "test/test_3",
+      "frame": 3412,
+      "isLeftHandedVideo": true,
+      "groundTruth": {
+        "wing": "forehand",
+        "technique": "loop",
+        "rawTechnique": "loop",
+        "lean": "neutral"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.55,
+        "signedTableDepth": 0.95,
+        "inSpeedNorm": 1.07,
+        "outApexNorm": 0.41
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.9168,
+          "backhand": 0.0832
+        },
+        "techProbs": {
+          "serve": 0.0004,
+          "push_chop": 0.0001,
+          "flick": 0.011,
+          "loop": 0.9783,
+          "block": 0.0049,
+          "lob_smash": 0.0053
+        },
+        "conformalScp90": [
+          "loop"
+        ],
+        "conformalAps90": [
+          "loop",
+          "flick",
+          "lob_smash",
+          "block"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.7769,
+          "backhand": 0.2231
+        },
+        "techProbs": {
+          "serve": 0.4521,
+          "push_chop": 0.0468,
+          "flick": 0.0227,
+          "loop": 0.0818,
+          "block": 0.0235,
+          "lob_smash": 0.373
+        },
+        "balanceOffProb": 0.0347
+      }
+    },
+    {
+      "id": "sample_07",
+      "title": "Left-Handed Backhand Block (Mirror Parity)",
+      "stripUrl": "/samples/clip_07_test_test_7_f2648.jpg",
+      "videoId": "test/test_7",
+      "frame": 2648,
+      "isLeftHandedVideo": true,
+      "groundTruth": {
+        "wing": "backhand",
+        "technique": "block",
+        "rawTechnique": "block",
+        "lean": "back_heavy"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.52,
+        "signedTableDepth": 0.95,
+        "inSpeedNorm": 0.5,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.2197,
+          "backhand": 0.7803
+        },
+        "techProbs": {
+          "serve": 0.0013,
+          "push_chop": 0.5792,
+          "flick": 0.0501,
+          "loop": 0.3157,
+          "block": 0.042,
+          "lob_smash": 0.0117
+        },
+        "conformalScp90": [
+          "push_chop",
+          "loop"
+        ],
+        "conformalAps90": [
+          "push_chop",
+          "loop",
+          "flick",
+          "block",
+          "lob_smash"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.0059,
+          "backhand": 0.9941
+        },
+        "techProbs": {
+          "serve": 0.1332,
+          "push_chop": 0.047,
+          "flick": 0.0457,
+          "loop": 0.5259,
+          "block": 0.0799,
+          "lob_smash": 0.1684
+        },
+        "balanceOffProb": 0.282
+      }
+    },
+    {
+      "id": "sample_08",
+      "title": "Off-Balance Forehand Loop (Lean Alert)",
+      "stripUrl": "/samples/clip_08_test_test_1_f2338.jpg",
+      "videoId": "test/test_1",
+      "frame": 2338,
+      "isLeftHandedVideo": false,
+      "groundTruth": {
+        "wing": "forehand",
+        "technique": "loop",
+        "rawTechnique": "loop",
+        "lean": "back_heavy"
+      },
+      "ballTriadPhysics": {
+        "dtPrevSec": 0.88,
+        "signedTableDepth": 0.95,
+        "inSpeedNorm": 0.5,
+        "outApexNorm": 0.3
+      },
+      "teacherWholeRally": {
+        "wingProbs": {
+          "forehand": 0.7889,
+          "backhand": 0.2111
+        },
+        "techProbs": {
+          "serve": 0.014,
+          "push_chop": 0.0979,
+          "flick": 0.0912,
+          "loop": 0.7246,
+          "block": 0.0276,
+          "lob_smash": 0.0446
+        },
+        "conformalScp90": [
+          "loop",
+          "push_chop",
+          "flick"
+        ],
+        "conformalAps90": [
+          "loop",
+          "push_chop",
+          "flick",
+          "lob_smash",
+          "block",
+          "serve"
+        ]
+      },
+      "studentOnnxRef": {
+        "wingProbs": {
+          "forehand": 0.9744,
+          "backhand": 0.0256
+        },
+        "techProbs": {
+          "serve": 0.0654,
+          "push_chop": 0.058,
+          "flick": 0.0285,
+          "loop": 0.7315,
+          "block": 0.015,
+          "lob_smash": 0.1016
+        },
+        "balanceOffProb": 0.3286
+      }
+    }
+  ]
+}

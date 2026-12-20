@@ -1,0 +1,68 @@
+{
+  "source": "TT4D Verified 3D Singles Benchmark (359 rallies, 1,518 live 3D shots, Stage 2b)",
+  "base_epv": 0.5,
+  "zone_3x3_epv": {
+    "half_long_left": {
+      "n": 228,
+      "raw_win_rate": 0.614,
+      "eb_epv": 0.6048
+    },
+    "half_long_middle": {
+      "n": 383,
+      "raw_win_rate": 0.5013,
+      "eb_epv": 0.5012
+    },
+    "half_long_right": {
+      "n": 198,
+      "raw_win_rate": 0.4848,
+      "eb_epv": 0.4862
+    },
+    "long_left": {
+      "n": 280,
+      "raw_win_rate": 0.5643,
+      "eb_epv": 0.56
+    },
+    "long_middle": {
+      "n": 209,
+      "raw_win_rate": 0.4785,
+      "eb_epv": 0.4803
+    },
+    "long_right": {
+      "n": 161,
+      "raw_win_rate": 0.559,
+      "eb_epv": 0.5525
+    },
+    "short_left": {
+      "n": 8,
+      "raw_win_rate": 0.5,
+      "eb_epv": 0.5
+    },
+    "short_middle": {
+      "n": 33,
+      "raw_win_rate": 0.6364,
+      "eb_epv": 0.5849
+    },
+    "short_right": {
+      "n": 18,
+      "raw_win_rate": 0.5,
+      "eb_epv": 0.5
+    }
+  },
+  "opponent_reach_epv": {
+    "in_position": {
+      "n": 575,
+      "raw_win_rate": 0.513,
+      "eb_epv": 0.5126
+    },
+    "stretched": {
+      "n": 634,
+      "raw_win_rate": 0.5473,
+      "eb_epv": 0.5459
+    },
+    "out_of_position": {
+      "n": 309,
+      "raw_win_rate": 0.5437,
+      "eb_epv": 0.541
+    }
+  }
+}

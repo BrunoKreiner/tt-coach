@@ -1,0 +1,39 @@
+# Raw & large data artifacts (never commit datasets or weights)
+data/raw_samples/
+data/external/
+.tmp/
+.hf_cache/
+.torch_cache/
+.pip_cache/
+*.zip
+*.pkl
+*.pt
+*.pth
+*.onnx
+# Allow the 3.67 MB WebGPU edge student ONNX weight for live Vercel demo
+!apps/web/public/models/tt_stroke_student_fp32.onnx
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Web
+.npm_cache/
+node_modules/
+dist/
+.astro/
+apps/web/public/ort/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example

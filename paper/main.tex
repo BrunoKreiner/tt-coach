@@ -1,0 +1,144 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{microtype}
+
+\title{\textbf{Calibrated Expected Point Value, 4-Stream Dual-Crop Stroke Recognition, and Grounded Conformal XAI for Sideline Table Tennis Coaching}}
+
+\author{
+Bruno Baptista Kreiner\\
+Independent Researcher · Zurich, Switzerland\\
+\texttt{https://varia-chi.vercel.app/training-log}
+}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Quantitative table tennis analytics remains divided between unvalidated in-sample sports-science regressions and isolated video stroke classifiers that ignore rally win probability, sideline latency budgets, and explainability. We bridge both layers under strict match-disjoint evaluation across two public benchmarks: \emph{Extended OpenTTGames} (12 videos, 1,457 strokes at 120\,fps) and \emph{TT4D} (359 verified 3D singles rallies, 1,518 live shots). First, replicating recent ``First Three Shots'' logistic regression~\cite{xu2026firstthree} under Leave-One-Video-Out validation yields $-6.46\%$ Brier skill ($\text{Brier}=0.2672$), whereas a match-group-calibrated gradient-boosted tree combining coarse $3\times 3$ bounce zones with 3D player court displacement achieves statistically significant out-of-sample skill ($\text{Brier}=0.2470$, $+1.60\%$ skill, $\text{ECE}=3.13\%$, $\text{ROC-AUC}=0.569$, cluster-bootstrap $p=0.012\text{--}0.026$) while proving that noisy raw millimeter monocular 3D trajectories degrade AUC ($0.544 \to 0.525$). Second, we establish the first ML benchmark on \emph{Extended OpenTTGames}~\cite{abdulmahdi2025extended}: our \textbf{4-Stream Dual-Crop SOTA} (\texttt{VideoMAE} Full-Table + Player-Zoom + 3-seed \texttt{ViTPose-Base} \texttt{TemPose-TT v2} with unsupervised match-level handedness + 14-d 2D Ball Triad, temperature-calibrated and wrist-confidence-gated on a disjoint validation match) achieves \textbf{99.7\%} Serve accuracy (\textbf{100.0\%} in 3-stream), \textbf{92.6\%} Forehand/Backhand Wing (\textbf{93.0\%} visible-player; \textbf{99.2\%} on the 74.0\% confident strokes at $p \ge 0.80$), \textbf{86.4\%} Coarse 3-Way Coaching, \textbf{79.9\%} Fine Tech-6, and \textbf{73.4\%} Joint-12 ($+31.9$\,pp over a 3.67\,MB WebGPU \texttt{TSM-MobileNetV3} edge student) within 39--54\,s per 85-stroke set on a single GPU. A gap-bridged kinematic hit-proposal detector slices unlabeled 2D ball tracks at \textbf{85.2\%} recall (\textbf{97.0\%} serves, \textbf{99.4\%} L/R side accuracy, 16.7\,ms median error). Finally, we introduce a unified \textbf{Split Conformal + Deterministic Biomechanical Concept Bottleneck ($C_1\text{--}C_8$) + Grounding \& Refusal-Alignment Coaching Judge} achieving 74.9\% concept-to-SOTA fidelity, \textbf{100.0\%} violation-detection F1 on a 100-case stress benchmark, and 0 ungrounded numeric claims.
+\end{abstract}
+
+\section{Introduction}
+Sideline table tennis coaching relies on tracking two coupled quantities within a 5--7 minute set ($\sim 85$ strokes) and a 60-second between-set break: \emph{what strokes were played} (wing and technique) and \emph{how much each stroke moved rally win probability}. Yet published sports-science studies frequently fit unvalidated in-sample regressions~\cite{xu2026firstthree}, while computer-vision benchmarks report top-1 accuracy on isolated clips or scripted drills without connecting to calibrated Expected Point Value (EPV) or human inter-rater uncertainty ($W=0.46\text{--}0.60$, $\sim 75\text{--}88\%$ expert agreement~\cite{grycan2022interrater}).
+
+We structure our investigation around three Design Questions:
+\begin{itemize}
+  \item \textbf{DQ1 (Tactical EPV):} Do first-three-ball regressions generalize out-of-sample, and do noisy monocular 3D trajectories beat coarse $3\times 3$ table zones plus player positioning?
+  \item \textbf{DQ2 (Stroke Recognition \& Compression):} What is the accuracy--latency frontier on unconstrained match video across \texttt{VideoMAE}, 2D skeleton transformers, and $<4$\,MB WebGPU CNNs, and why does side-view Forehand/Backhand Wing plateau below 99\%?
+  \item \textbf{DQ3 (Unlabeled Slicing \& Grounded Coaching XAI):} Can gap-bridged ball kinematics, Split Conformal sets, deterministic biomechanical concepts ($C_1\text{--}C_8$), and a programmatic Grounding/Refusal Judge turn match video into trustworthy, hallucination-free coaching briefs inside a 60\,s set break?
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Tactical Win Probability.} Classical three-phase evaluation~\cite{xu2026firstthree} models serve, receive, and third-ball outcomes via in-sample logistic regression. Continuous EPV models in racket sports~\cite{mlakar2020sportsanalytics} require match-disjoint cross-validation and probability calibration~\cite{guo2017calibration} to prevent match-specific overfitting.
+\paragraph{Racket-Sport Stroke Recognition \& 3D Noise.} \texttt{TTNet}~\cite{voeikov2020ttnet} and \emph{Extended OpenTTGames}~\cite{abdulmahdi2025extended} provide 120\,fps side-view match footage, though \cite{abdulmahdi2025extended} published zero ML baselines. Across unconstrained match-play benchmarks (\emph{ShuttleSet} \texttt{TemPose} 76.0\%~\cite{ibh2023tempose}), top-1 plateaus near 76--82\%, while \texttt{TT3D}~\cite{gossard2025tt3d} documented monocular depth error floors. Acoustic impact analysis (\emph{TT Sounds}~\cite{gossard2024ttsounds}) further demonstrates 1.3--1.8\,ms spin-sensitive impact transients around 11\,kHz.
+\paragraph{Conformal Uncertainty \& Concept Bottleneck XAI.} Prior robotics work (\texttt{LATTE-MV}~\cite{rothe2024lattemv}) applies conformal intervals to continuous 3D ball trajectories; we are the first to apply discrete Split Conformal / APS sets~\cite{romano2020aps} alongside verifiable biomechanical Concept Bottlenecks~\cite{lee2025pcbear} and a deterministic Grounding \& Refusal-Alignment Judge for sports coaching.
+
+\section{Methodology}
+\subsection{Strict Match-Disjoint Splits \& Anti-Leakage}
+All vision experiments on \emph{Extended OpenTTGames} ($N=1,457$ strokes) enforce a 3-way match-disjoint split with zero test peeking: \texttt{train} (\texttt{game\_1,2,3,5}, $N=961$), \texttt{val} (\texttt{game\_4}, $N=173$, used exclusively for early stopping, temperature scaling, and conformal calibration), and untouched \texttt{test} (\texttt{test\_1..7}, $N=323$, containing 3 left-handed videos). \emph{TT4D} EPV models use 5-fold broadcast-grouped CV ($359$ rallies, $1,518$ causal live shots) with nested inner calibration.
+
+\subsection{4-Stream Dual-Crop SOTA \& Observability Gating}
+\begin{enumerate}
+  \item \textbf{Stream 1 (\texttt{VideoMAE-Base} Full-Table~\cite{tong2022videomae}):} 16 frames ($375$\,ms at 40\,fps) with 50\% horizontal-flip left-hander mirror symmetry, ColorDrop, and Joint-12 (\texttt{Wing $\times$ Tech}) head.
+  \item \textbf{Stream 2 (\texttt{VideoMAE-Base} Player-Zoom):} Stabilized clip-level square ROI from \texttt{FasterRCNN-MNv3} player boxes ($+12\%$ margin, bicubic-resized to $224\times 224$) targeting compact close-table \texttt{Block}/\texttt{Push} wrist angles and \texttt{Flick} snaps.
+  \item \textbf{Stream 3 (\texttt{TemPose-TT v2}, 3-Seed Ensemble):} 2-layer Temporal Transformer on 17-joint \texttt{ViTPose-Base}~\cite{xu2022vitpose} skeletons (100-d camera-invariant kinematics + exact COCO L/R mirror synthesis + zero-label match-level median wrist-speed handedness + soft canonical dominant-hand channels).
+  \item \textbf{Stream 4 (14-d 2D Ball Triad):} Rally-gap timing ($\Delta t_{\text{prev}}$), self-calibrated table contact depth $d_k$, and incoming/outgoing ball speed and apex.
+\end{enumerate}
+For Wing prediction, we fit scalar temperatures $(T_{\text{full}}, T_{\text{zoom}}, T_{\text{pose}})$ strictly on \texttt{game\_4}~\cite{guo2017calibration} and smoothly gate \texttt{TemPose-TT} by mean wrist visibility $g(x)=\text{clip}((\text{wConf}-0.30)/0.40, 0, 1)$, preventing overconfident skeleton hallucinations on off-camera crops.
+
+\subsection{Gap-Bridged Kinematic Hit Proposals}
+To eliminate oracle hit timestamps, we split 2D ball tracks into monotonic-flight tracklets and solve for unobserved impact frames across body-occlusion gaps ($\le 85$ frames) via linear trajectory intersection:
+\begin{equation}
+t_{\text{hit}} = \text{clip}\!\left(\frac{(x_2 - x_1) + v_1 t_1 - v_2 t_2}{v_1 - v_2},\; t_1,\; t_2\right),
+\end{equation}
+combined with rally-opening serve detection after $>120$-frame silence ($16$-frame lead calibrated on \texttt{train}).
+
+\subsection{Biomechanical Concepts ($C_1\text{--}C_8$) \& Grounding Judge}
+From our locked pipeline we emit 8 deterministic physical concepts ($C_1$ contact depth, $C_2$ reaction time, $C_3$ wrist upward velocity/speed, $C_4$ torso lean, $C_5$ $3\times 3$ ITTF zone via 4-corner OpenCV homography, $C_6$ court depth scale, $C_7$ 48\,kHz acoustic brush ratio, $C_8$ $\Delta\text{EPV}$ + Conformal set $\mathcal{C}(x)$). Every generated coaching brief is verified by a programmatic 4-rule \textbf{Grounding \& Refusal-Alignment Judge}: (R1) numeric/RPM grounding ($\pm 0.6$\,pp tolerance), (R2) sample-size refusal ($n < 5$), (R3) Conformal ambiguity hedging ($>30\%$ $|\mathcal{C}|\ge 2$), and (R4) sensor-visibility refusal when homography, audio, or wrists are unavailable.
+
+\section{Results}
+
+\subsection{Tactical EPV Benchmark (DQ1)}
+Table~\ref{tab:epv} and Figure~\ref{fig:epv} confirm that unregularized 3-ball logistic regression fails out-of-sample ($-6.46\%$ skill), while coarse $3\times 3$ table zones plus 3D player positioning (\texttt{F2 + 3D Pose}) achieve the best calibrated Brier score ($0.2470$, $\text{ECE}=3.13\%$), outperforming noisy raw millimeter 3D ball coordinates (\texttt{F3}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_epv_ablation.pdf}
+\caption{\textbf{Stage 2b \emph{TT4D} Feature-Tier Ablation ($N=1,518$ live shots, 5-fold match-grouped CV).} Adding raw monocular 3D spin/coordinates (\texttt{F3}) degrades both Brier Skill and ROC-AUC, whereas combining coarse $3\times 3$ bounce zones with 3D player court positioning (\texttt{F2 + 3D Pose}) achieves statistically significant out-of-sample skill ($p=0.012$ vs.\ \texttt{M0}).}
+\label{fig:epv}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Match-disjoint EPV results on \emph{OpenTT} (LOVO-CV) and \emph{TT4D} (5-fold GroupKFold, $N=1,518$). Cluster-bootstrap ($B=2,000$): \texttt{F2+Pose} beats \texttt{M0} ($p=0.012$) and \texttt{M2} ($p=0.020$).}
+\label{tab:epv}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model / Feature Tier & Brier $\downarrow$ & Skill $\uparrow$ & ECE $\downarrow$ & AUC $\uparrow$ \\
+\midrule
+OpenTT \texttt{M1} Xu \& Zhu (2026) & 0.2672 & $-6.46\%$ & 18.96\% & 0.327 \\
+TT4D \texttt{M0} Base Rate & 0.2510 & $0.00\%$ & 5.04\% & 0.500 \\
+TT4D \texttt{F2} Coarse $3\times 3$ + Timing & 0.2477 & $+1.32\%$ & 3.38\% & 0.544 \\
+TT4D \texttt{F3} + Raw mm 3D / Hz & 0.2495 & $+0.62\%$ & 3.15\% & 0.525 \\
+TT4D \texttt{M2} Linear Logistic (\texttt{F4}) & 0.2574 & $-2.56\%$ & 6.89\% & 0.548 \\
+\textbf{TT4D \texttt{F2 + 3D Pose} (GBDT)} & \textbf{0.2470} & \textbf{+1.60\%} & \textbf{3.13\%} & \textbf{0.569} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{First ML Benchmark on Extended OpenTTGames (DQ2)}
+Table~\ref{tab:vision} and Figure~\ref{fig:vision} report unseen test performance across edge CNNs (\texttt{TSM-MobileNetV3}~\cite{lin2019tsm} + DKD~\cite{zhao2022dkd} + TinyMIM~\cite{ren2023tinymim}), standalone streams, and our Step 3h Dual-Crop SOTA. Player-Zoom alone lifts standalone \texttt{VideoMAE} by $+5.6$\,pp Tech-6 and $+3.7$\,pp Wing. Our negative ablation (\texttt{Step 3i}: 2-layer cross-player rally transformer on 222 training rallies) scored 64.7\% with self-probs masked out but slightly overfit when fused ($78.6\%$ vs. $79.9\%$), proving the low-variance 2D Ball Triad dominates in low-data regimes.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_vision_frontier_and_wing_forensics.pdf}
+\caption{\textbf{Left:} Unseen match-disjoint progression on \emph{Extended OpenTTGames} (\texttt{test\_1..7}, $N=323$). \textbf{Right:} Forensic Wing calibration (\texttt{game\_4} temperatures + wrist-visibility gating) and selective auto-tag curve reaching \textbf{99.16\%} accuracy on 74.0\% of strokes ($p \ge 0.80$).}
+\label{fig:vision}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Unseen test performance on \emph{Extended OpenTTGames} (\texttt{test\_1..7}, $N=323$, 3 left-handed videos).}
+\label{tab:vision}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model / Pipeline & Tech-6 & 3-Way & Wing (Bal) & Joint-12 & Serve F1 \\
+\midrule
+\texttt{TSM-MNv3} V1 (No KD, 3.67\,MB) & 47.4\% & — & 64.4\% & 29.7\% & — \\
+\texttt{TSM-MNv3} V1 (+KD, 3.67\,MB) & 60.7\% & — & 68.7\% & 41.5\% & 84.1\% \\
+\texttt{MobileViT-XS} (+DKD, 9.75\,MB) & 43.7\% & — & 61.5\% & 31.9\% & — \\
+\texttt{VideoMAE} Full-Table V2 & 72.1\% & — & 87.6\% & 63.2\% & — \\
+\texttt{TemPose-TT v2} (3-Seed, Zero RGB) & 72.1\% & — & 86.8\% & — & — \\
+\texttt{VideoMAE} Player-Zoom Alone & 77.7\% & — & 90.4\% & — & — \\
+\textbf{Step 3h Fast (`Zoom+Pose+Ball`)} & 78.6\% & \textbf{86.4\%} & \textbf{92.8\%*} & \textbf{73.4\%} & 98.4\% \\
+\textbf{Step 3h 4-Stream (`Equal-Wt`)} & \textbf{79.9\%} & 85.8\% & 89.2\% & 71.2\% & \textbf{99.2\%} \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\scriptsize *Calibrated ($T_{\text{zoom}}=0.77, T_{\text{pose}}=1.29$) + wrist-gated: 92.6\% all, 93.0\% visible, \textbf{99.2\%} at $p\ge 0.80$.}
+\end{tabular}
+\end{table}
+
+\subsection{Forensic Wing Audit, Unlabeled Slicing \& Grounding Judge (DQ3)}
+\paragraph{Why Side-View Wing Plateaus at $\sim 93\%$.} Visually auditing all 27 pre-calibration Wing errors revealed: (1) 5/27 (18.5\%) were \emph{off-camera} border crops ($\text{wConf}=0.06\text{--}0.20$), (2) 15/27 were uncalibrated \texttt{TemPose-TT} overconfidence fixed by \texttt{game\_4} temperature scaling ($T_{\text{pose}}=1.29$, lifting confident auto-tags at $p\ge 0.80$ to \textbf{99.16\%} on 74.0\% of shots), and (3) remaining visible misses occur on compact close-table \texttt{Block}/\texttt{Push} along the $90^\circ$ side camera's optical depth axis (whereas full-swing \texttt{Loops} hit 96.7\% Wing).
+\paragraph{Gap-Bridged Unlabeled Hit Proposals.} On the 202 ball-tracked unseen test strokes, our kinematic intersection detector lifts recall $8.7\times$ over naive continuous $v_x$ (6.2\% $\to$ \textbf{85.15\%} recall, \textbf{96.97\%} serve recall, \textbf{81.13\%} F1, \textbf{99.42\%} L/R side accuracy, \textbf{2.0-frame / 16.7\,ms} median error—well inside our verified $\pm 42$\,ms jitter tolerance of $-0.72$\,pp).
+\paragraph{Concept Bottleneck \& 100-Case Judge Benchmark.} A transparent linear model on 12 physical concepts ($C_1\text{--}C_4, C_6$) achieves 61.9\% Tech-6 (94.4\% Serve F1) and \textbf{74.92\%} Concept-to-SOTA fidelity. As shown in Figure~\ref{fig:xai}, APS 90\% conformal sets rescue rare-class coverage (\texttt{Flick} $66.7\% \to 95.8\%$, \texttt{Lob/Smash} $20.0\% \to 100.0\%$), and on our 100-case bilingual stress benchmark (clean briefs vs. numeric/RPM hallucinations, $n<5$ overconfidence, unhedged Conformal ambiguity, and uncalibrated sensor claims), the Deterministic Judge achieves \textbf{100.0\% F1} ($80/80$\,TP, $0$\,FP) while our grounded brief generator passes \textbf{100/100} cases with \textbf{0} ungrounded numbers.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_conformal_and_judge.pdf}
+\caption{\textbf{Left:} Per-class Conformal coverage comparing Marginal SCP 90\% vs.\ APS 90\%~\cite{romano2020aps} on rare stroke classes. \textbf{Right:} 100-case Grounding \& Refusal-Alignment Judge stress benchmark ($5\times 20$ categories, 100.0\% F1, 0 ungrounded numbers).}
+\label{fig:xai}
+\end{figure*}
+\paragraph{1-Set Compute Budget.} On a single RTX 3090, classifying an entire 85-stroke set takes 19.3--25.7\,s ($\sim 39\text{--}54$\,s end-to-end including ball tracking), fitting comfortably inside the 60-second ITTF break.
+
+\section{Limitations \& Conclusion}
+\emph{Extended OpenTTGames} provides only 4 fixed $90^\circ$ side-view training matches (32 flicks, 13 lobs/smashes) without clean court audio. Our companion multi-angle club protocol (clap-synchronized $90^\circ$ side + $40^\circ$ rear-corner 1080p60 + 48\,kHz audio + 50-stroke Conformal \texttt{LP-LoRA} active learning + dual-coach $\kappa$) directly addresses viewpoint shift and acoustic spin discrimination in future field validation. Overall, combining calibrated EPV, Dual-Crop 4-Stream vision, Split Conformal sets, and a Deterministic Grounding/Refusal Judge delivers accurate, honest, and practical sideline table tennis analytics.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,52 @@
+# Databricks Asset Bundle (DABs) — Free Edition Medallion Lakehouse + MLflow
+# Deploy: `databricks bundle validate` -> `databricks bundle deploy -t dev`
+
+bundle:
+  name: tt-coach-lakehouse
+
+variables:
+  catalog:
+    description: Unity Catalog name
+    default: tt_lakehouse
+  source_volume:
+    description: Unity Catalog Volume path for raw exported JSON match & clip artifacts
+    default: /Volumes/tt_lakehouse/bronze/raw_uploads
+
+resources:
+  jobs:
+    tt_medallion_pipeline:
+      name: "[${bundle.target}] TT-Coach Bronze -> Silver -> Gold + MLflow"
+      tasks:
+        - task_key: bronze_ingest
+          spark_python_task:
+            python_file: ./src/01_bronze_ingest.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--source_volume"
+              - "${var.source_volume}"
+
+        - task_key: silver_features_and_epv
+          depends_on:
+            - task_key: bronze_ingest
+          spark_python_task:
+            python_file: ./src/02_silver_features_and_epv.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+
+        - task_key: gold_coaching_marts
+          depends_on:
+            - task_key: silver_features_and_epv
+          spark_python_task:
+            python_file: ./src/03_gold_coaching_marts.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://community.cloud.databricks.com

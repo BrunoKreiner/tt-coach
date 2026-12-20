@@ -1,0 +1,978 @@
+{
+  "schema_version": "stage4_sota_v2",
+  "model_summary": {
+    "name": "Step 3h Calibrated Dual-Crop SOTA (VideoMAE Full + Player-Zoom + TemPose-TT v2 + 2D Ball Triad)",
+    "serve_acc_pct": 99.69,
+    "wing_acc_pct": 92.57,
+    "wing_visible_acc_pct": 93.04,
+    "wing_selective_p80_acc_pct": 99.16,
+    "wing_selective_p80_cov_pct": 74.0,
+    "coarse_3way_acc_pct": 86.38,
+    "tech6_acc_pct": 79.88,
+    "joint12_acc_pct": 73.37,
+    "scp90_q_threshold": 0.9724,
+    "gpu_set_latency_s": "19.3-25.7s (39-54s end-to-end incl. ball tracking)"
+  },
+  "clips": [
+    {
+      "id": "sota_01",
+      "global_idx": 0,
+      "title": "Clean Serve (RH)",
+      "video_id": "test/test_1",
+      "frame": 122,
+      "player_side": "right",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_01_f000122_right_backhand_serve.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "serve",
+        "coarse_3way": "Serve"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "serve",
+        "technique_conf": 0.9949,
+        "coarse_3way": "Serve",
+        "wing": "backhand",
+        "wing_conf": 0.8168,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.9949,
+          "push_chop": 0.0029,
+          "flick": 0.0004,
+          "loop": 0.0002,
+          "block": 0.0001,
+          "lob_smash": 0.0016
+        },
+        "wing_probs": {
+          "forehand": 0.1832,
+          "backhand": 0.8168
+        },
+        "conformal_scp90_set": [
+          "serve"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "serve",
+          "videomae_zoom_top1": "serve",
+          "tempose_v2_top1": "serve",
+          "ball_triad_top1": "serve"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 2.5,
+        "c2_tempo_label": "rally_start_serve_window",
+        "c3_wrist_upward_rise": 0.161,
+        "c3_wrist_peak_speed": 0.109,
+        "c3_swing_label": "compact_flat_control",
+        "c4_torso_lean": 0.111,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 1.037,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.927,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "serve"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.817,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Rally-opening timing (>1.5s gap) \u2014 strong serve signature",
+          "Compact wrist motion (speed 0.11) \u2014 flat block or control push"
+        ],
+        "explanations_de": [
+          "Ballwechsel-Start (>1.5s Pause) \u2014 klares Aufschlag-Signal",
+          "Kompakte Armbewegung (Speed 0.11) \u2014 Block oder kontrollierter Schupf"
+        ]
+      }
+    },
+    {
+      "id": "sota_02",
+      "global_idx": 113,
+      "title": "Clean Serve (Left-Hander)",
+      "video_id": "test/test_3",
+      "frame": 985,
+      "player_side": "left",
+      "is_left_handed_video": true,
+      "strip_url": "/samples/sota_clip_02_f000985_left_forehand_serve.jpg",
+      "ground_truth": {
+        "wing": "forehand",
+        "technique": "serve",
+        "coarse_3way": "Serve"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "serve",
+        "technique_conf": 1.0,
+        "coarse_3way": "Serve",
+        "wing": "forehand",
+        "wing_conf": 0.9874,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 1.0,
+          "push_chop": 0.0,
+          "flick": 0.0,
+          "loop": 0.0,
+          "block": 0.0,
+          "lob_smash": 0.0
+        },
+        "wing_probs": {
+          "forehand": 0.9874,
+          "backhand": 0.0126
+        },
+        "conformal_scp90_set": [
+          "serve"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "serve",
+          "videomae_zoom_top1": "serve",
+          "tempose_v2_top1": "serve",
+          "ball_triad_top1": "serve"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 2.5,
+        "c2_tempo_label": "rally_start_serve_window",
+        "c3_wrist_upward_rise": -0.298,
+        "c3_wrist_peak_speed": 0.159,
+        "c3_swing_label": "compact_flat_control",
+        "c4_torso_lean": -0.175,
+        "c4_posture_label": "back_heavy_off_balance",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.528,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.898,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "serve"
+        ],
+        "c8_wing_pred": "forehand",
+        "c8_wing_conf": 0.987,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Rally-opening timing (>1.5s gap) \u2014 strong serve signature",
+          "Compact wrist motion (speed 0.16) \u2014 flat block or control push",
+          "Torso leaning back \u2014 recovery balance risk"
+        ],
+        "explanations_de": [
+          "Ballwechsel-Start (>1.5s Pause) \u2014 klares Aufschlag-Signal",
+          "Kompakte Armbewegung (Speed 0.16) \u2014 Block oder kontrollierter Schupf",
+          "Oberk\u00f6rper nach hinten gelehnt \u2014 Balance-Risiko"
+        ]
+      }
+    },
+    {
+      "id": "sota_03",
+      "global_idx": 28,
+      "title": "FH Topspin Loop (Singleton)",
+      "video_id": "test/test_1",
+      "frame": 2338,
+      "player_side": "left",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_03_f002338_left_forehand_loop.jpg",
+      "ground_truth": {
+        "wing": "forehand",
+        "technique": "loop",
+        "coarse_3way": "Attack"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "loop",
+        "technique_conf": 0.9962,
+        "coarse_3way": "Attack",
+        "wing": "forehand",
+        "wing_conf": 0.9694,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0,
+          "flick": 0.0003,
+          "loop": 0.9962,
+          "block": 0.0,
+          "lob_smash": 0.0035
+        },
+        "wing_probs": {
+          "forehand": 0.9694,
+          "backhand": 0.0306
+        },
+        "conformal_scp90_set": [
+          "loop"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "loop",
+          "videomae_zoom_top1": "loop",
+          "tempose_v2_top1": "loop",
+          "ball_triad_top1": "push_chop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 0.883,
+        "c2_tempo_label": "deep_high_arc_tempo",
+        "c3_wrist_upward_rise": 1.431,
+        "c3_wrist_peak_speed": 0.507,
+        "c3_swing_label": "upward_topspin_brush",
+        "c4_torso_lean": -0.137,
+        "c4_posture_label": "back_heavy_off_balance",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.415,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.959,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "loop"
+        ],
+        "c8_wing_pred": "forehand",
+        "c8_wing_conf": 0.969,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Loaded rally tempo (0.88s reaction time)",
+          "Upward wrist acceleration (rise +1.43, speed 0.51) \u2014 topspin brush",
+          "Torso leaning back \u2014 recovery balance risk"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.88s Reaktionszeit)",
+          "Aufw\u00e4rts-Handgelenkszug (Rise +1.43, Speed 0.51) \u2014 Topspin-Zug",
+          "Oberk\u00f6rper nach hinten gelehnt \u2014 Balance-Risiko"
+        ]
+      }
+    },
+    {
+      "id": "sota_04",
+      "global_idx": 1,
+      "title": "BH Topspin Loop (Singleton)",
+      "video_id": "test/test_1",
+      "frame": 205,
+      "player_side": "left",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_04_f000205_left_backhand_loop.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "loop",
+        "coarse_3way": "Attack"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "loop",
+        "technique_conf": 0.999,
+        "coarse_3way": "Attack",
+        "wing": "backhand",
+        "wing_conf": 0.9959,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0,
+          "flick": 0.0009,
+          "loop": 0.999,
+          "block": 0.0,
+          "lob_smash": 0.0001
+        },
+        "wing_probs": {
+          "forehand": 0.0041,
+          "backhand": 0.9959
+        },
+        "conformal_scp90_set": [
+          "loop"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "loop",
+          "videomae_zoom_top1": "loop",
+          "tempose_v2_top1": "loop",
+          "ball_triad_top1": "loop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.825,
+        "c1_zone_label": "over_table",
+        "c2_reaction_time_s": 0.692,
+        "c2_tempo_label": "deep_high_arc_tempo",
+        "c3_wrist_upward_rise": 0.128,
+        "c3_wrist_peak_speed": 0.373,
+        "c3_swing_label": "forward_drive_transfer",
+        "c4_torso_lean": 0.244,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.504,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.82,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "loop"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.996,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Loaded rally tempo (0.69s reaction time)",
+          "Contact over the table (depth 0.82) \u2014 favors Push or Flick"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.69s Reaktionszeit)",
+          "Treffpunkt \u00fcber dem Tisch (Tiefe 0.82) \u2014 spricht f\u00fcr Schupf/Flip"
+        ]
+      }
+    },
+    {
+      "id": "sota_05",
+      "global_idx": 76,
+      "title": "Short Push / Chop (Singleton)",
+      "video_id": "test/test_1",
+      "frame": 13971,
+      "player_side": "right",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_05_f013971_right_forehand_push.jpg",
+      "ground_truth": {
+        "wing": "forehand",
+        "technique": "push_chop",
+        "coarse_3way": "Control"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "push_chop",
+        "technique_conf": 0.9978,
+        "coarse_3way": "Control",
+        "wing": "forehand",
+        "wing_conf": 0.9716,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.9978,
+          "flick": 0.0019,
+          "loop": 0.0001,
+          "block": 0.0002,
+          "lob_smash": 0.0
+        },
+        "wing_probs": {
+          "forehand": 0.9716,
+          "backhand": 0.0284
+        },
+        "conformal_scp90_set": [
+          "push_chop"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "push_chop",
+          "videomae_zoom_top1": "push_chop",
+          "tempose_v2_top1": "push_chop",
+          "ball_triad_top1": "push_chop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 0.7,
+        "c2_tempo_label": "deep_high_arc_tempo",
+        "c3_wrist_upward_rise": -0.034,
+        "c3_wrist_peak_speed": 0.272,
+        "c3_swing_label": "forward_drive_transfer",
+        "c4_torso_lean": 0.224,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.752,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.929,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "push_chop"
+        ],
+        "c8_wing_pred": "forehand",
+        "c8_wing_conf": 0.972,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Loaded rally tempo (0.70s reaction time)"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.70s Reaktionszeit)"
+        ]
+      }
+    },
+    {
+      "id": "sota_06",
+      "global_idx": 2,
+      "title": "Close-Table BH Block (Singleton)",
+      "video_id": "test/test_1",
+      "frame": 241,
+      "player_side": "right",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_06_f000241_right_backhand_block.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "block",
+        "coarse_3way": "Control"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "block",
+        "technique_conf": 0.9995,
+        "coarse_3way": "Control",
+        "wing": "backhand",
+        "wing_conf": 0.8109,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0,
+          "flick": 0.0,
+          "loop": 0.0005,
+          "block": 0.9995,
+          "lob_smash": 0.0
+        },
+        "wing_probs": {
+          "forehand": 0.1891,
+          "backhand": 0.8109
+        },
+        "conformal_scp90_set": [
+          "block"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "block",
+          "videomae_zoom_top1": "block",
+          "tempose_v2_top1": "block",
+          "ball_triad_top1": "block"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 1.319,
+        "c1_zone_label": "behind_endline",
+        "c2_reaction_time_s": 0.3,
+        "c2_tempo_label": "hurried_close_table",
+        "c3_wrist_upward_rise": 0.273,
+        "c3_wrist_peak_speed": 0.14,
+        "c3_swing_label": "compact_flat_control",
+        "c4_torso_lean": 0.211,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.922,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.956,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "block"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.811,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Fast return (0.30s reaction time) \u2014 typical close-table block/counter tempo",
+          "Contact behind endline (depth 1.32) \u2014 full topspin/loop space",
+          "Compact wrist motion (speed 0.14) \u2014 flat block or control push"
+        ],
+        "explanations_de": [
+          "Schnelle Reaktion (0.30s) \u2014 typisches Tisch-Block-/Konter-Tempo",
+          "Treffpunkt hinter der Grundlinie (Tiefe 1.32) \u2014 Raum f\u00fcr Topspin",
+          "Kompakte Armbewegung (Speed 0.14) \u2014 Block oder kontrollierter Schupf"
+        ]
+      }
+    },
+    {
+      "id": "sota_07",
+      "global_idx": 8,
+      "title": "Boundary: Block vs Counter-Loop",
+      "video_id": "test/test_1",
+      "frame": 518,
+      "player_side": "right",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_07_f000518_right_backhand_block.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "block",
+        "coarse_3way": "Control"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "block",
+        "technique_conf": 0.7729,
+        "coarse_3way": "Control",
+        "wing": "backhand",
+        "wing_conf": 0.7846,
+        "wing_confident_autotag": false,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0,
+          "flick": 0.0,
+          "loop": 0.2268,
+          "block": 0.7729,
+          "lob_smash": 0.0003
+        },
+        "wing_probs": {
+          "forehand": 0.2154,
+          "backhand": 0.7846
+        },
+        "conformal_scp90_set": [
+          "block",
+          "loop"
+        ],
+        "needs_coach_review": true,
+        "stream_breakdown": {
+          "videomae_full_top1": "loop",
+          "videomae_zoom_top1": "loop",
+          "tempose_v2_top1": "block",
+          "ball_triad_top1": "block"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 1.471,
+        "c1_zone_label": "behind_endline",
+        "c2_reaction_time_s": 0.417,
+        "c2_tempo_label": "standard_rally_tempo",
+        "c3_wrist_upward_rise": 0.46,
+        "c3_wrist_peak_speed": 0.107,
+        "c3_swing_label": "compact_flat_control",
+        "c4_torso_lean": 0.174,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.881,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.924,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "block",
+          "loop"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.785,
+        "c8_wing_confident_autotag": false,
+        "explanations_en": [
+          "Loaded rally tempo (0.42s reaction time)",
+          "Contact behind endline (depth 1.47) \u2014 full topspin/loop space",
+          "Compact wrist motion (speed 0.11) \u2014 flat block or control push",
+          "Conformal boundary (block / loop) \u2014 1-tap coach check recommended"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.42s Reaktionszeit)",
+          "Treffpunkt hinter der Grundlinie (Tiefe 1.47) \u2014 Raum f\u00fcr Topspin",
+          "Kompakte Armbewegung (Speed 0.11) \u2014 Block oder kontrollierter Schupf",
+          "Grenzschlag (block / loop) \u2014 1-Tap-Best\u00e4tigung empfohlen"
+        ]
+      }
+    },
+    {
+      "id": "sota_08",
+      "global_idx": 37,
+      "title": "Boundary: Compact Loop vs Block",
+      "video_id": "test/test_1",
+      "frame": 3745,
+      "player_side": "left",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_08_f003745_left_backhand_loop.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "loop",
+        "coarse_3way": "Attack"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "loop",
+        "technique_conf": 0.7629,
+        "coarse_3way": "Attack",
+        "wing": "backhand",
+        "wing_conf": 0.9386,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.0001,
+          "push_chop": 0.0007,
+          "flick": 0.0184,
+          "loop": 0.7629,
+          "block": 0.2067,
+          "lob_smash": 0.011
+        },
+        "wing_probs": {
+          "forehand": 0.0614,
+          "backhand": 0.9386
+        },
+        "conformal_scp90_set": [
+          "loop",
+          "block"
+        ],
+        "needs_coach_review": true,
+        "stream_breakdown": {
+          "videomae_full_top1": "block",
+          "videomae_zoom_top1": "loop",
+          "tempose_v2_top1": "block",
+          "ball_triad_top1": "push_chop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 0.45,
+        "c2_tempo_label": "standard_rally_tempo",
+        "c3_wrist_upward_rise": 0.812,
+        "c3_wrist_peak_speed": 0.266,
+        "c3_swing_label": "upward_topspin_brush",
+        "c4_torso_lean": 0.054,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.474,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.924,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "loop",
+          "block"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.939,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Loaded rally tempo (0.45s reaction time)",
+          "Upward wrist acceleration (rise +0.81, speed 0.27) \u2014 topspin brush",
+          "Conformal boundary (loop / block) \u2014 1-tap coach check recommended"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.45s Reaktionszeit)",
+          "Aufw\u00e4rts-Handgelenkszug (Rise +0.81, Speed 0.27) \u2014 Topspin-Zug",
+          "Grenzschlag (loop / block) \u2014 1-Tap-Best\u00e4tigung empfohlen"
+        ]
+      }
+    },
+    {
+      "id": "sota_09",
+      "global_idx": 205,
+      "title": "Boundary: Over-Table Flick",
+      "video_id": "test/test_4",
+      "frame": 33546,
+      "player_side": "right",
+      "is_left_handed_video": false,
+      "strip_url": "/samples/sota_clip_09_f033546_right_backhand_flick.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "flick",
+        "coarse_3way": "Attack"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "loop",
+        "technique_conf": 0.8668,
+        "coarse_3way": "Attack",
+        "wing": "backhand",
+        "wing_conf": 0.7455,
+        "wing_confident_autotag": false,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0002,
+          "flick": 0.0793,
+          "loop": 0.8668,
+          "block": 0.0281,
+          "lob_smash": 0.0255
+        },
+        "wing_probs": {
+          "forehand": 0.2545,
+          "backhand": 0.7455
+        },
+        "conformal_scp90_set": [
+          "loop",
+          "flick",
+          "block"
+        ],
+        "needs_coach_review": true,
+        "stream_breakdown": {
+          "videomae_full_top1": "block",
+          "videomae_zoom_top1": "lob_smash",
+          "tempose_v2_top1": "loop",
+          "ball_triad_top1": "loop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 0.475,
+        "c2_tempo_label": "standard_rally_tempo",
+        "c3_wrist_upward_rise": 1.853,
+        "c3_wrist_peak_speed": 4.521,
+        "c3_swing_label": "upward_topspin_brush",
+        "c4_torso_lean": 0.264,
+        "c4_posture_label": "balanced_athletic",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.632,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.498,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "loop",
+          "flick",
+          "block"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.746,
+        "c8_wing_confident_autotag": false,
+        "explanations_en": [
+          "Loaded rally tempo (0.47s reaction time)",
+          "Upward wrist acceleration (rise +1.85, speed 4.52) \u2014 topspin brush",
+          "Conformal boundary (loop / flick / block) \u2014 1-tap coach check recommended"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.47s Reaktionszeit)",
+          "Aufw\u00e4rts-Handgelenkszug (Rise +1.85, Speed 4.52) \u2014 Topspin-Zug",
+          "Grenzschlag (loop / flick / block) \u2014 1-Tap-Best\u00e4tigung empfohlen"
+        ]
+      }
+    },
+    {
+      "id": "sota_10",
+      "global_idx": 119,
+      "title": "Left-Hander Rally Loop (test_3)",
+      "video_id": "test/test_3",
+      "frame": 3346,
+      "player_side": "left",
+      "is_left_handed_video": true,
+      "strip_url": "/samples/sota_clip_10_f003346_left_forehand_loop.jpg",
+      "ground_truth": {
+        "wing": "forehand",
+        "technique": "loop",
+        "coarse_3way": "Attack"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "loop",
+        "technique_conf": 0.9937,
+        "coarse_3way": "Attack",
+        "wing": "forehand",
+        "wing_conf": 0.8746,
+        "wing_confident_autotag": true,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0,
+          "flick": 0.003,
+          "loop": 0.9937,
+          "block": 0.0005,
+          "lob_smash": 0.0029
+        },
+        "wing_probs": {
+          "forehand": 0.8746,
+          "backhand": 0.1254
+        },
+        "conformal_scp90_set": [
+          "loop"
+        ],
+        "needs_coach_review": false,
+        "stream_breakdown": {
+          "videomae_full_top1": "loop",
+          "videomae_zoom_top1": "loop",
+          "tempose_v2_top1": "loop",
+          "ball_triad_top1": "loop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 0.583,
+        "c2_tempo_label": "deep_high_arc_tempo",
+        "c3_wrist_upward_rise": 1.065,
+        "c3_wrist_peak_speed": 0.323,
+        "c3_swing_label": "upward_topspin_brush",
+        "c4_torso_lean": -0.062,
+        "c4_posture_label": "back_heavy_off_balance",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.599,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.977,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "loop"
+        ],
+        "c8_wing_pred": "forehand",
+        "c8_wing_conf": 0.875,
+        "c8_wing_confident_autotag": true,
+        "explanations_en": [
+          "Loaded rally tempo (0.58s reaction time)",
+          "Upward wrist acceleration (rise +1.06, speed 0.32) \u2014 topspin brush",
+          "Torso leaning back \u2014 recovery balance risk"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.58s Reaktionszeit)",
+          "Aufw\u00e4rts-Handgelenkszug (Rise +1.06, Speed 0.32) \u2014 Topspin-Zug",
+          "Oberk\u00f6rper nach hinten gelehnt \u2014 Balance-Risiko"
+        ]
+      }
+    },
+    {
+      "id": "sota_11",
+      "global_idx": 209,
+      "title": "Left-Hander Push (test_5)",
+      "video_id": "test/test_5",
+      "frame": 814,
+      "player_side": "left",
+      "is_left_handed_video": true,
+      "strip_url": "/samples/sota_clip_11_f000814_left_backhand_push.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "push_chop",
+        "coarse_3way": "Control"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "push_chop",
+        "technique_conf": 0.9928,
+        "coarse_3way": "Control",
+        "wing": "backhand",
+        "wing_conf": 0.6823,
+        "wing_confident_autotag": false,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.9928,
+          "flick": 0.0072,
+          "loop": 0.0,
+          "block": 0.0,
+          "lob_smash": 0.0001
+        },
+        "wing_probs": {
+          "forehand": 0.3177,
+          "backhand": 0.6823
+        },
+        "conformal_scp90_set": [
+          "push_chop"
+        ],
+        "needs_coach_review": true,
+        "stream_breakdown": {
+          "videomae_full_top1": "flick",
+          "videomae_zoom_top1": "push_chop",
+          "tempose_v2_top1": "push_chop",
+          "ball_triad_top1": "push_chop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 1.021,
+        "c1_zone_label": "at_endline",
+        "c2_reaction_time_s": 0.692,
+        "c2_tempo_label": "deep_high_arc_tempo",
+        "c3_wrist_upward_rise": -0.151,
+        "c3_wrist_peak_speed": 0.17,
+        "c3_swing_label": "compact_flat_control",
+        "c4_torso_lean": 0.377,
+        "c4_posture_label": "forward_over_table",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.787,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.988,
+        "c8_sensor_visible": true,
+        "c8_conformal_set": [
+          "push_chop"
+        ],
+        "c8_wing_pred": "backhand",
+        "c8_wing_conf": 0.682,
+        "c8_wing_confident_autotag": false,
+        "explanations_en": [
+          "Loaded rally tempo (0.69s reaction time)",
+          "Contact near endline (depth 1.02)",
+          "Compact wrist motion (speed 0.17) \u2014 flat block or control push"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.69s Reaktionszeit)",
+          "Treffpunkt an der Grundlinie (Tiefe 1.02)",
+          "Kompakte Armbewegung (Speed 0.17) \u2014 Block oder kontrollierter Schupf"
+        ]
+      }
+    },
+    {
+      "id": "sota_12",
+      "global_idx": 128,
+      "title": "Off-Camera Crop (Sensor Refusal)",
+      "video_id": "test/test_3",
+      "frame": 5051,
+      "player_side": "right",
+      "is_left_handed_video": true,
+      "strip_url": "/samples/sota_clip_12_f005051_right_backhand_loop.jpg",
+      "ground_truth": {
+        "wing": "backhand",
+        "technique": "loop",
+        "coarse_3way": "Attack"
+      },
+      "sota_prediction": {
+        "model_name": "Step 3h Calibrated 4-Stream Dual-Crop SOTA",
+        "technique": "loop",
+        "technique_conf": 0.9614,
+        "coarse_3way": "Attack",
+        "wing": "forehand",
+        "wing_conf": 0.701,
+        "wing_confident_autotag": false,
+        "tech_probs": {
+          "serve": 0.0,
+          "push_chop": 0.0093,
+          "flick": 0.0033,
+          "loop": 0.9614,
+          "block": 0.0106,
+          "lob_smash": 0.0154
+        },
+        "wing_probs": {
+          "forehand": 0.701,
+          "backhand": 0.299
+        },
+        "conformal_scp90_set": [
+          "loop"
+        ],
+        "needs_coach_review": true,
+        "stream_breakdown": {
+          "videomae_full_top1": "loop",
+          "videomae_zoom_top1": "loop",
+          "tempose_v2_top1": "lob_smash",
+          "ball_triad_top1": "loop"
+        }
+      },
+      "concepts": {
+        "c1_contact_depth": 0.95,
+        "c1_zone_label": "ball_occluded",
+        "c2_reaction_time_s": 0.525,
+        "c2_tempo_label": "standard_rally_tempo",
+        "c3_wrist_upward_rise": -1.029,
+        "c3_wrist_peak_speed": 4.318,
+        "c3_swing_label": "wrist_occluded",
+        "c4_torso_lean": 0.064,
+        "c4_posture_label": "posture_unavailable",
+        "c5_table_3x3_zone": "UNAVAILABLE_SIDE_VIEW_NO_HOMOGRAPHY",
+        "c5_homography_calibrated": false,
+        "c6_court_depth_scale": 0.775,
+        "c7_acoustic_brush_ratio": null,
+        "c7_audio_available": false,
+        "c8_wrist_conf": 0.148,
+        "c8_sensor_visible": false,
+        "c8_conformal_set": [
+          "loop"
+        ],
+        "c8_wing_pred": "forehand",
+        "c8_wing_conf": 0.701,
+        "c8_wing_confident_autotag": false,
+        "explanations_en": [
+          "Loaded rally tempo (0.52s reaction time)",
+          "Player partially off-camera (wrist conf 0.15) \u2014 posture cues withheld"
+        ],
+        "explanations_de": [
+          "Ausreichend Ausholzeit (0.52s Reaktionszeit)",
+          "Spieler teilweise au\u00dferhalb des Bildes (Conf 0.15) \u2014 Haltung unterdr\u00fcckt"
+        ]
+      }
+    }
+  ]
+}

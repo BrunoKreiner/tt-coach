@@ -1,0 +1,47 @@
+{
+  "concept_bottleneck_fidelity": {
+    "cbm_feature_count": 12,
+    "cbm_standalone_tech6_acc_pct": 61.92,
+    "cbm_standalone_macro_f1_pct": 42.23,
+    "cbm_serve_f1_pct": 94.4,
+    "concept_to_sota_fidelity_pct": 74.92
+  },
+  "grounding_refusal_stress_benchmark_100": {
+    "n_cases": 100,
+    "judge_violation_detection": {
+      "precision_pct": 100.0,
+      "recall_pct": 100.0,
+      "f1_pct": 100.0,
+      "tp": 80,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0
+    },
+    "grounded_brief_generator_audit": {
+      "pass_rate_pct": 100.0,
+      "ungrounded_numeric_claims_total": 0
+    },
+    "by_category": {
+      "clean_grounded": {
+        "total": 20,
+        "correct": 20
+      },
+      "numeric_or_rpm_hallucination": {
+        "total": 20,
+        "correct": 20
+      },
+      "low_sample_overconfidence": {
+        "total": 20,
+        "correct": 20
+      },
+      "conformal_unhedged_ambiguity": {
+        "total": 20,
+        "correct": 20
+      },
+      "sensor_unavailable_hallucination": {
+        "total": 20,
+        "correct": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,102 @@
+name: TT-Coach CI/CD & Ephemeral k3d Kubernetes Smoke Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ml-and-api-tests:
+    name: Python ML, XAI Judge & FastAPI Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - name: Install lightweight API & test dependencies
+        run: |
+          pip install -r services/api/requirements.txt httpx pyyaml pytest
+      - name: Run XAI, FastAPI & Stage 5 Infrastructure Tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/ml/src:${{ github.workspace }}
+        run: |
+          python -m unittest discover -s ml/tests -p "test_xai_and_api.py" -v
+          python -m unittest discover -s ml/tests -p "test_stage5_infra.py" -v
+
+  web-build:
+    name: Stage 4 Web TypeScript & Vite Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install & Build Frontend
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+
+  k3d-helm-smoke-test:
+    name: Docker Build + Ephemeral k3d Kubernetes + Helm Smoke Test
+    runs-on: ubuntu-latest
+    needs: [ml-and-api-tests, web-build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Image
+        run: |
+          docker build -f services/api/Dockerfile -t tt-sota-api:ci .
+      - name: Create Ephemeral k3d Cluster (CHF 0/mo K8s Proof)
+        uses: AbsaOSS/k3d-action@v2
+        with:
+          cluster-name: tt-ci
+          args: >-
+            --servers 1 --agents 0 --wait
+      - name: Import Image & Deploy via Helm
+        run: |
+          k3d image import tt-sota-api:ci -c tt-ci
+          helm lint infra/helm/tt-sota-api
+          helm upgrade --install tt-ci infra/helm/tt-sota-api \
+            --set image.repository=tt-sota-api \
+            --set image.tag=ci \
+            --set image.pullPolicy=Never \
+            --wait --timeout 120s
+      - name: Run In-Cluster HTTP Smoke Checks (/health & /api/v1/xai/judge)
+        run: |
+          kubectl port-forward svc/tt-ci-tt-sota-api 18000:80 &
+          sleep 4
+          curl -fsS http://127.0.0.1:18000/health | grep '"status":"ok"'
+          curl -fsS -X POST http://127.0.0.1:18000/api/v1/xai/judge \
+            -H "Content-Type: application/json" \
+            -d '{"draft_text":"Your loop has 90 Hz RPM.","evidence":{"stroke_buckets":{},"sensors":{"spin_rpm_available":false}}}' \
+            | grep '"passed":false'
+
+  publish-ghcr:
+    name: Publish Container to GitHub Container Registry (ghcr.io)
+    runs-on: ubuntu-latest
+    needs: [k3d-helm-smoke-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/api/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/tischtennis-sota-api:latest
+            ghcr.io/${{ github.repository_owner }}/tischtennis-sota-api:${{ github.sha }}
