@@ -56,11 +56,9 @@ jobs:
         run: |
           docker build -f services/api/Dockerfile -t tt-sota-api:ci .
       - name: Create Ephemeral k3d Cluster (CHF 0/mo K8s Proof)
-        uses: AbsaOSS/k3d-action@v2
-        with:
-          cluster-name: tt-ci
-          args: >-
-            --servers 1 --agents 0 --wait
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
+          k3d cluster create tt-ci --servers 1 --agents 0 --wait
       - name: Import Image & Deploy via Helm
         run: |
           k3d image import tt-sota-api:ci -c tt-ci
