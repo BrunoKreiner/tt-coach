@@ -30,11 +30,12 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from tt_epv.vision.distill_videomae_to_mobile import ARTIFACTS_DIR
+ARTIFACTS_DIR = Path(__file__).resolve().parents[4] / "data" / "raw_samples" / "distilled_onnx"
 
 
 # Mapping from tactical stroke buckets -> Bruno's `varia-chi` German & English drill themes

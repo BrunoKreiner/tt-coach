@@ -92,11 +92,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - name: Compute lowercase GHCR image name
+        id: meta
+        run: |
+          OWNER_LC=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${OWNER_LC}/tt-coach-api" >> "$GITHUB_OUTPUT"
+      - name: Build and Push Image
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: services/api/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/tischtennis-sota-api:latest
-            ghcr.io/${{ github.repository_owner }}/tischtennis-sota-api:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
