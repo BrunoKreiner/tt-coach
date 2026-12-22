@@ -36,7 +36,7 @@ for p in (str(ML_SRC), str(ROOT)):
 
 from services.api import db
 from services.api.video_jobs import VideoJobManager, get_jobs_root
-from tt_epv.vision.raw_video_pass1 import build_play_zone_mask
+from tt_epv.vision.raw_video_pass1 import build_play_zone_mask, get_table_net_line_px
 from tt_epv.xai.grounding_refusal_judge import generate_grounded_coaching_brief, judge_coaching_brief
 
 SOTA_MANIFEST_PATH = ROOT / "apps" / "web" / "public" / "models" / "sota_clips_manifest.json"
@@ -305,9 +305,14 @@ def register_local_match_video(req: RegisterLocalVideoRequest) -> dict[str, Any]
 
 @app.post("/api/v1/videos/playzone-preview")
 def preview_play_zone(req: PlayZonePreviewRequest) -> dict[str, Any]:
-    """Computes the strict Play-Zone polygon from 4 clicked table corners so the coach can verify gym masking."""
+    """Computes the strict Play-Zone polygon + auto-oriented Net Line from 4 clicked table corners."""
     _, poly = build_play_zone_mask((req.height, req.width), req.corners_px)
-    return {"play_zone_polygon_px": poly}
+    net_line_px, auto_rotated = get_table_net_line_px(req.corners_px)
+    return {
+        "play_zone_polygon_px": poly,
+        "net_line_px": net_line_px,
+        "auto_rotated_90": auto_rotated,
+    }
 
 
 @app.post("/api/v1/videos/{job_id}/analyze")

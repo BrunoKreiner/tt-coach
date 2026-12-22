@@ -417,3 +417,21 @@ Comparing our primary-source/byte audit against Bruno's independent external lit
   - **26/26 Python tests passed** (`test_stage8_full_match_pipeline.py` verifying 60 fps oblique metric hits, 100% adjacent-table masking on synthetic two-table `.mp4`, full async API lifecycle, and `LP-LoRA` freeze/gradient checks).
   - **Real RTX 3090 End-to-End Smoke Test (`scripts/smoke_test_rtx3090_match.py`):** Passed on `NVIDIA GeForce RTX 3090` with **`1.57 GB` peak VRAM** across all 7 models (`FasterRCNN-MNv3` + `ViTPose-Base` + Dual-Crop `VideoMAE` + 3-seed `TemPose-TT v2`), **`9.57 s`** cold end-to-end runtime (including model load), calibrated `c5_zone: "Long_Middle"`, `c5_calibrated: true`.
   - **`apps/web` `tsc -b && vite build`:** Passed in `4.19 s` (`0` errors).
+
+
+---
+
+## Entry 023 — Stage 9: Live Vercel PWA, Fixed GitHub README & All-Green `k3d` Kubernetes + GHCR CI (2026-12-20)
+
+- **Live Web App & Phone PWA (`https://tt-coach-ten.vercel.app/`):**
+  - Added `apps/web/public/manifest.webmanifest`, `apps/web/public/icon.svg`, and offline-first network-first `apps/web/public/sw.js` (caching app shell + `tt4d_epv_priors.json` + `sota_clips_manifest.json` for offline gym Tab 1 tallying without intercepting `/api/`).
+  - Live browser verification confirmed `0` console errors, `/manifest.webmanifest` HTTP 200, Tab 1 demo match & tile expansion, Tab 2 12 unseen Step 3h clips + Conformal pills, and Tab 3 3-card Grounded Coaching Brief in EN & DE.
+- **GitHub Repo Polish & Overleaf Bundle:**
+  - Replaced all local `file:///z:/tischtennis/...` links in `README.md` with clean relative GitHub paths and added Live Demo, CI/CD & `k3d`, and MIT badges.
+  - Added `*.tsbuildinfo` to `.gitignore` and removed `apps/web/tsconfig.tsbuildinfo` from Git tracking.
+  - Added `scripts/package_overleaf_bundle.py` -> packaged `92.0 KB` verified Overleaf bundle (`main.tex` + `references.bib` + 3 vector PDF figures) at `Z:\tischtennis\.tmp\tt_coach_overleaf.zip`.
+- **CI/CD & Ephemeral `k3d` Kubernetes Hardening (All 4 Jobs Green — Run #5, `57c7b1d`, `3m 10s`):**
+  - Removed unnecessary `distill_videomae_to_mobile` (`torch`) import from `grounding_refusal_judge.py` so slim API container & CI tests run cleanly without PyTorch (`7/7` in `0.10 s`).
+  - Added `libglib2.0-0` and `--uid 1000` to `services/api/Dockerfile` (matching Helm `runAsUser: 1000`).
+  - Replaced stale `AbsaOSS/k3d-action@v2` with official `k3d` installer script, added 25s readiness retry loop + cleanup trap around `kubectl port-forward`, and lowercased GHCR image tag (`ghcr.io/brunokreiner/tt-coach-api:latest`).
+  - Final Run #5 verified green across `ml-and-api-tests` (`21s`), `web-build` (`19s`), `k3d-helm-smoke-test` (`1m 28s`), and `publish-ghcr` (`49s`).

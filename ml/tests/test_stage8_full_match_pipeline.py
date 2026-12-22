@@ -32,7 +32,10 @@ from tt_epv.vision.gap_bridged_hit_detector import (
     detect_gap_bridged_hits_metric,
     group_hits_into_rallies,
 )
-from tt_epv.vision.gpu_match_pipeline import LightweightMockStrokeEngine
+from tt_epv.vision.gpu_match_pipeline import (
+    LightweightMockStrokeEngine,
+    compute_active_player_square_crop,
+)
 from tt_epv.vision.lp_lora_club_adapt import inject_lora_into_model, set_lora_trainable
 from tt_epv.vision.raw_video_pass1 import (
     MaskedMotionKalmanTracker,
@@ -114,6 +117,16 @@ class TestStage8FullMatchPipeline(unittest.TestCase):
         self.assertEqual(len(in_play), 1)
         self.assertEqual(in_play[0]["side"], "right")
         self.assertLessEqual(abs(in_play[0]["frame"] - 44), 3)
+
+        # Verify active-player square crop is 1:1 (no 16:9 squishing!) and inside bounds
+        for sd in ("left", "right"):
+            x1, y1, x2, y2 = compute_active_player_square_crop((1080, 1920), [[520.0, 560.0], [1220.0, 560.0], [1340.0, 780.0], [420.0, 780.0]], sd)
+            self.assertEqual(x2 - x1, y2 - y1)
+            self.assertGreaterEqual(x2 - x1, 480)
+            self.assertGreaterEqual(x1, 0)
+            self.assertLessEqual(x2, 1920)
+            self.assertGreaterEqual(y1, 0)
+            self.assertLessEqual(y2, 1080)
 
         ann, rallies = group_hits_into_rallies(hits, fps=60.0)
         self.assertEqual(len(rallies), 1)

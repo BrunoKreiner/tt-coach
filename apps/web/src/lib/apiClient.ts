@@ -265,15 +265,19 @@ export async function previewPlayZoneApi(
   width: number,
   height: number,
   cornersPx: number[][],
-): Promise<number[][]> {
+): Promise<{ play_zone_polygon_px: number[][]; net_line_px: number[][]; auto_rotated_90: boolean }> {
   const res = await fetch(`${API_BASE}/api/v1/videos/playzone-preview`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ width, height, corners_px: cornersPx }),
   });
-  if (!res.ok) return [];
+  if (!res.ok) return { play_zone_polygon_px: [], net_line_px: [], auto_rotated_90: false };
   const data = await res.json();
-  return (data.play_zone_polygon_px ?? []) as number[][];
+  return {
+    play_zone_polygon_px: (data.play_zone_polygon_px ?? []) as number[][],
+    net_line_px: (data.net_line_px ?? []) as number[][],
+    auto_rotated_90: Boolean(data.auto_rotated_90),
+  };
 }
 
 export async function startVideoAnalysisApi(

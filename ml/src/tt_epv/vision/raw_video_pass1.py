@@ -41,14 +41,51 @@ ITTF_CORNERS_M = np.array(
 )
 
 
+def normalize_table_corners(corners_px: list[list[float]] | np.ndarray) -> tuple[np.ndarray, bool]:
+    """
+    Canonicalizes 4 clockwise table corners so:
+      - Edges (0->1) and (2->3) are ALWAYS the long 2.74 m sidelines,
+      - Edge (0->3) is ALWAYS the Left/Near player endline (`x_m = -1.37 m`, smaller image-X),
+      - Edge (1->2) is ALWAYS the Right/Far player endline (`x_m = +1.37 m`, larger image-X).
+    Handles both 90-deg side views AND 40-deg rear-corner views automatically!
+    Returns `(canonical_4x2, was_rotated_90)`.
+    """
+    pts = np.asarray(corners_px, dtype=np.float32)
+    if pts.shape != (4, 2):
+        raise ValueError(f"corners_px must have shape (4, 2), got {pts.shape}")
+
+    len_01_23 = float(np.linalg.norm(pts[1] - pts[0]) + np.linalg.norm(pts[3] - pts[2]))
+    len_12_30 = float(np.linalg.norm(pts[2] - pts[1]) + np.linalg.norm(pts[0] - pts[3]))
+    rotated = len_12_30 > len_01_23 * 1.05
+    if rotated:
+        # Rotate clockwise order by 90 deg so long edges become (0->1) and (2->3)
+        cand = np.array([pts[3], pts[0], pts[1], pts[2]], dtype=np.float32)
+    else:
+        cand = pts.copy()
+
+    # Ensure endline (0,3) is the left-side player (smaller mean X) and (1,2) is the right-side player
+    left_x = 0.5 * (cand[0, 0] + cand[3, 0])
+    right_x = 0.5 * (cand[1, 0] + cand[2, 0])
+    if left_x > right_x:
+        cand = np.array([cand[2], cand[3], cand[0], cand[1]], dtype=np.float32)
+    return cand, rotated
+
+
 def compute_ittf_homography(corners_px: list[list[float]] | np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Returns `(H_px_to_m, H_m_to_px)` from 4 clockwise table corners in pixels."""
-    src = np.asarray(corners_px, dtype=np.float32)
-    if src.shape != (4, 2):
-        raise ValueError(f"corners_px must have shape (4, 2), got {src.shape}")
+    """Returns `(H_px_to_m, H_m_to_px)` from 4 clockwise table corners in pixels (auto-oriented to ITTF length)."""
+    src, _ = normalize_table_corners(corners_px)
     H_px_to_m = cv2.getPerspectiveTransform(src, ITTF_CORNERS_M)
     H_m_to_px = cv2.getPerspectiveTransform(ITTF_CORNERS_M, src)
     return H_px_to_m, H_m_to_px
+
+
+def get_table_net_line_px(corners_px: list[list[float]] | np.ndarray) -> tuple[list[list[int]], bool]:
+    """Returns the projected image-space net line `[[x1,y1],[x2,y2]]` (`x_m = 0`) and `was_rotated_90`."""
+    _, rotated = normalize_table_corners(corners_px)
+    _, H_m_to_px = compute_ittf_homography(corners_px)
+    net_m = np.array([[[0.0, -0.7625]], [[0.0, 0.7625]]], dtype=np.float32)
+    net_px = cv2.perspectiveTransform(net_m, H_m_to_px)[:, 0, :]
+    return [[int(round(net_px[0, 0])), int(round(net_px[0, 1]))], [int(round(net_px[1, 0])), int(round(net_px[1, 1]))]], rotated
 
 
 def project_point_to_zone_3x3(pt_px: tuple[float, float], H_px_to_m: np.ndarray) -> dict[str, Any]:
@@ -70,9 +107,9 @@ def project_point_to_zone_3x3(pt_px: tuple[float, float], H_px_to_m: np.ndarray)
 def build_play_zone_mask(
     frame_shape: tuple[int, int],
     corners_px: list[list[float]] | np.ndarray,
-    margin_x_m: float = 1.35,
-    margin_y_m: float = 0.75,
-    upward_headroom_frac: float = 0.28,
+    margin_x_m: float = 1.85,
+    margin_y_m: float = 0.95,
+    upward_headroom_frac: float = 0.42,
 ) -> tuple[np.ndarray, list[list[int]]]:
     """
     Builds a strict uint8 binary mask (255 = inside our table's Play-Zone, 0 = outside / adjacent gym tables)
@@ -141,14 +178,71 @@ def probe_video_metadata(video_path: Path) -> dict[str, Any]:
         cap.release()
 
 
+def _extract_audio_via_pyav(video_path: Path, fps: float, n_frames: int) -> tuple[np.ndarray, bool]:
+    """Built-in PyAV (bundled FFmpeg, zero system install) high-frequency (>6 kHz) impact envelope."""
+    try:
+        import av
+    except ImportError:
+        return np.zeros(max(n_frames, 1), dtype=np.float32), False
+
+    try:
+        container = av.open(str(video_path))
+        audio_streams = [s for s in container.streams if s.type == "audio"]
+        if not audio_streams:
+            container.close()
+            return np.zeros(max(n_frames, 1), dtype=np.float32), False
+        stream = audio_streams[0]
+        sr = int(stream.rate or 48000)
+        chunks: list[np.ndarray] = []
+        for frame in container.decode(stream):
+            arr = frame.to_ndarray()
+            if arr.ndim == 2:
+                mono = arr.mean(axis=0).astype(np.float32)
+            else:
+                mono = arr.astype(np.float32)
+            chunks.append(mono)
+        container.close()
+        if not chunks:
+            return np.zeros(max(n_frames, 1), dtype=np.float32), False
+        sig = np.concatenate(chunks)
+        if sig.size < sr // 2:
+            return np.zeros(max(n_frames, 1), dtype=np.float32), False
+        # Normalize int16/float range, then 2nd-order difference acts as a fast >6 kHz high-pass filter
+        peak_abs = float(np.max(np.abs(sig))) + 1e-6
+        sig = sig / peak_abs
+        hp = np.diff(sig, n=2, prepend=sig[:2])
+        spf = max(1, int(round(sr / max(fps, 1.0))))
+        env = np.zeros(n_frames, dtype=np.float32)
+        n_chunks = min(n_frames, len(hp) // spf)
+        if n_chunks <= 0:
+            return env, False
+        trimmed = np.abs(hp[: n_chunks * spf]).reshape(n_chunks, spf)
+        # Transient impulse ratio (max / local median) isolates 1.5 ms ping-pong hits from gym chatter
+        peak_f = np.max(trimmed, axis=1)
+        med_f = np.median(trimmed, axis=1) + 1e-5
+        sharp = peak_f * np.clip(peak_f / med_f, 1.0, 12.0) / 12.0
+        p95 = float(np.percentile(sharp, 95)) + 1e-6
+        env[:n_chunks] = np.clip(sharp / p95, 0.0, 3.0)
+        return env, True
+    except Exception:
+        return np.zeros(max(n_frames, 1), dtype=np.float32), False
+
+
 def extract_highpass_audio_peaks(video_path: Path, fps: float, n_frames: int) -> tuple[np.ndarray, bool]:
     """
-    Extracts a lightweight 16 kHz / 48 kHz mono high-pass (>6 kHz) audio energy envelope
-    aligned per video frame using `ffmpeg` if available on PATH.
-    Gracefully returns `(zeros, False)` when `ffmpeg` is absent or the video has no audio track.
+    Extracts a high-pass (>6 kHz) per-frame acoustic impact envelope.
+    Tries built-in PyAV first (no external binary required), then falls back to `ffmpeg` CLI,
+    and gracefully returns `(zeros, False)` when silent or unavailable.
     """
-    if n_frames <= 0 or shutil.which("ffmpeg") is None:
-        return np.zeros(max(n_frames, 1), dtype=np.float32), False
+    if n_frames <= 0:
+        return np.zeros(1, dtype=np.float32), False
+
+    env_av, ok_av = _extract_audio_via_pyav(video_path, fps, n_frames)
+    if ok_av:
+        return env_av, True
+
+    if shutil.which("ffmpeg") is None:
+        return np.zeros(n_frames, dtype=np.float32), False
 
     sr = 24000  # Nyquist 12 kHz captures the 6–11 kHz TT impact band at half the RAM of 48 kHz
     cmd = [
@@ -193,7 +287,7 @@ def scan_active_rally_windows(
     play_zone_mask: np.ndarray,
     fps: float,
     audio_env: np.ndarray | None = None,
-    sample_stride: int = 2,
+    sample_stride: int = 4,
     pad_pre_s: float = 1.2,
     pad_post_s: float = 0.8,
     min_window_s: float = 0.5,
@@ -252,15 +346,24 @@ def scan_active_rally_windows(
         return [(0, actual_frames - 1)]
 
     scores = np.array(motion_scores, dtype=np.float32)
-    # Adaptive noise floor: quiet dead-time frames sit near the 25th percentile
-    noise_floor = float(np.percentile(scores, 25))
+    # Adaptive noise floor: quiet dead-time frames sit near the 30th percentile
+    noise_floor = float(np.percentile(scores, 30))
     peak_ref = float(np.percentile(scores, 95))
-    thr = max(0.0008, noise_floor + 0.18 * max(peak_ref - noise_floor, 0.002))
+    thr = max(0.0012, noise_floor + 0.30 * max(peak_ref - noise_floor, 0.002))
+
+    # When high-pass audio is available, require EITHER strong Play-Zone motion OR audio-backed activity
+    # so silent walking / ball-pickup between points is trimmed cleanly.
+    if audio_env is not None and len(audio_env) >= len(sampled_frames):
+        aud_s = np.array([float(audio_env[f]) if f < len(audio_env) else 0.0 for f in sampled_frames], dtype=np.float32)
+        k_a = max(5, int(round(1.4 * fps / sample_stride)))
+        aud_recent = np.convolve((aud_s >= 0.75).astype(np.float32), np.ones(k_a, dtype=np.float32), mode="same") > 0
+    else:
+        aud_recent = np.ones_like(scores, dtype=bool)
 
     # Smooth over ~0.35s so brief stillness mid-rally doesn't break windows
     k_w = max(3, int(round(0.35 * fps / sample_stride)))
     sm = np.convolve(scores, np.ones(k_w, dtype=np.float32) / k_w, mode="same")
-    is_active = sm >= thr
+    is_active = (sm >= thr) & (aud_recent | (sm >= thr * 1.8))
 
     pad_pre = int(round(pad_pre_s * fps))
     pad_post = int(round(pad_post_s * fps))
@@ -313,18 +416,22 @@ class BallTracker(Protocol):
 @dataclass
 class MaskedMotionKalmanTracker:
     """
-    Zero-weight clean-room OpenCV ball tracker operating STRICTLY inside `play_zone_mask`.
-    Detects small, fast, bright (white/orange) circular moving blobs via 3-frame temporal
-    differencing + morphological filtering + constant-velocity Kalman gating.
-    Ignores adjacent gym tables 100% by zeroing everything outside `play_zone_mask`.
+    Fast zero-weight clean-room OpenCV ball tracker operating STRICTLY inside `play_zone_mask`:
+      - Downscales 1080p/4K frames to `work_width=640` (9x faster CPU throughput -> ~15s per 200s video),
+        mapping tracked ball coordinates cleanly back to native video pixels.
+      - Explicitly subtracts large moving player-body blobs (`dilated body_mask`) so moving arms,
+        shirts, shoes, and head edges never trigger fake ball reversals.
+      - Tracks small, bright, compact isolated flying balls via 3-frame temporal intersection + Kalman gating.
     """
 
-    name: str = "masked_motion_kalman_opencv"
-    min_area_px: float = 4.0
-    max_area_px: float = 420.0
-    min_brightness: int = 135
+    name: str = "masked_motion_kalman_opencv_v2"
+    work_width: int = 640
+    min_area_px: float = 3.0
+    max_area_px: float = 95.0
+    body_blob_min_area_px: float = 160.0
+    min_brightness: int = 155
     diff_thresh: int = 20
-    max_jump_px_at_60fps: float = 110.0
+    max_jump_px_at_60fps: float = 55.0
 
     def track_windows(
         self,
@@ -338,11 +445,18 @@ class MaskedMotionKalmanTracker:
         if not cap.isOpened():
             raise ValueError(f"Could not open video: {video_path}")
 
-        mask_bool = play_zone_mask > 0
+        orig_h, orig_w = play_zone_mask.shape[:2]
+        scale = min(1.0, float(self.work_width) / float(max(orig_w, 1)))
+        work_w = max(64, int(round(orig_w * scale)))
+        work_h = max(64, int(round(orig_h * scale)))
+        inv_scale = 1.0 / max(scale, 1e-6)
+
+        mask_small = cv2.resize(play_zone_mask, (work_w, work_h), interpolation=cv2.INTER_NEAREST) > 0
         total_win_frames = sum(max(1, b - a + 1) for a, b in windows)
         done_frames = 0
         max_jump = self.max_jump_px_at_60fps * (60.0 / max(fps, 15.0))
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        open_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        body_dilate = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
 
         track: dict[int, tuple[float, float]] = {}
         try:
@@ -350,8 +464,6 @@ class MaskedMotionKalmanTracker:
                 cap.set(cv2.CAP_PROP_POS_FRAMES, w_start)
                 prev2_g: np.ndarray | None = None
                 prev1_g: np.ndarray | None = None
-
-                # Simple constant-velocity state: (x, y, vx, vy, last_f)
                 state: tuple[float, float, float, float, int] | None = None
 
                 for f_idx in range(w_start, w_end + 1):
@@ -359,39 +471,50 @@ class MaskedMotionKalmanTracker:
                     if not ok or frame is None:
                         break
                     done_frames += 1
-                    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                    small = cv2.resize(frame, (work_w, work_h), interpolation=cv2.INTER_AREA) if scale < 0.999 else frame
+                    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
 
                     if prev1_g is not None and prev2_g is not None:
-                        # 3-frame intersection highlights small fast-moving ball without ghost trails
                         d1 = cv2.absdiff(gray, prev1_g)
                         d2 = cv2.absdiff(prev1_g, prev2_g)
                         motion = cv2.bitwise_and(d1, d2)
-                        motion[~mask_bool] = 0
+                        motion[~mask_small] = 0
 
                         _, bw = cv2.threshold(motion, self.diff_thresh, 255, cv2.THRESH_BINARY)
-                        # Require bright ping-pong ball pixels (white/orange) on frame `f_idx - 1`
+
+                        # Build player-body exclusion mask from large moving blobs (arms/torsos/legs)
+                        body_mask = np.zeros_like(bw)
+                        raw_cnts, _ = cv2.findContours(bw, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                        for cnt in raw_cnts:
+                            if cv2.contourArea(cnt) >= self.body_blob_min_area_px:
+                                cv2.drawContours(body_mask, [cnt], -1, 255, thickness=-1)
+                        if body_mask.any():
+                            body_mask = cv2.dilate(body_mask, body_dilate, iterations=1)
+
+                        # Keep ONLY small, bright, compact moving blobs NOT attached to moving player bodies
                         bright = (prev1_g >= self.min_brightness).astype(np.uint8) * 255
                         cand_mask = cv2.bitwise_and(bw, bright)
-                        cand_mask = cv2.morphologyEx(cand_mask, cv2.MORPH_OPEN, kernel)
+                        cand_mask[body_mask > 0] = 0
+                        cand_mask = cv2.morphologyEx(cand_mask, cv2.MORPH_OPEN, open_kernel)
 
                         contours, _ = cv2.findContours(cand_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                        cands: list[tuple[float, float, float]] = []  # (cx, cy, score)
+                        cands: list[tuple[float, float, float]] = []
                         for cnt in contours:
                             area = cv2.contourArea(cnt)
                             if area < self.min_area_px or area > self.max_area_px:
                                 continue
                             x, y, bw_c, bh_c = cv2.boundingRect(cnt)
                             aspect = max(bw_c, bh_c) / max(min(bw_c, bh_c), 1.0)
-                            if aspect > 3.2:
+                            if aspect > 2.6:
                                 continue
                             M = cv2.moments(cnt)
                             if M["m00"] <= 1e-6:
                                 continue
                             cx = float(M["m10"] / M["m00"])
                             cy = float(M["m01"] / M["m00"])
-                            # Score prefers compact, bright blobs
                             mean_lum = float(prev1_g[y : y + bh_c, x : x + bw_c].mean())
-                            score = (mean_lum / 255.0) / (1.0 + 0.25 * (aspect - 1.0))
+                            # Favor crisp circular bright balls (area 6..45 px at 640p)
+                            score = (mean_lum / 255.0) / (1.0 + 0.35 * (aspect - 1.0))
                             cands.append((cx, cy, score))
 
                         chosen: tuple[float, float] | None = None
@@ -407,13 +530,16 @@ class MaskedMotionKalmanTracker:
                                         best_dist = dist
                                         chosen = (cx, cy)
                             if chosen is None:
-                                # Re-acquire brightest compact candidate inside Play-Zone
                                 best = max(cands, key=lambda t: t[2])
                                 chosen = (best[0], best[1])
 
                         if chosen is not None:
                             target_f = f_idx - 1
-                            track[target_f] = chosen
+                            # Map cleanly back to native video pixel coordinates (e.g. 1920x1080)
+                            track[target_f] = (
+                                float(np.clip(chosen[0] * inv_scale, 0.0, orig_w - 1.0)),
+                                float(np.clip(chosen[1] * inv_scale, 0.0, orig_h - 1.0)),
+                            )
                             if state is not None and (target_f - state[4]) <= max(4, int(round(0.12 * fps))):
                                 dt = max(1.0, float(target_f - state[4]))
                                 nvx = 0.65 * ((chosen[0] - state[0]) / dt) + 0.35 * state[2]

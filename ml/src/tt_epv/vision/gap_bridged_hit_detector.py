@@ -216,13 +216,22 @@ def detect_gap_bridged_hits_metric(
     track_px: dict[int, tuple[float, float]],
     H_px_to_m: np.ndarray,
     fps: float = 60.0,
+    audio_env: np.ndarray | None = None,
+    require_table_corridor: bool = True,
 ) -> list[dict[str, Any]]:
     """
     Camera-angle-invariant wrapper: projects pixel ball coordinates `(bx, by)` through
     the 4-corner OpenCV homography `H_px_to_m` into canonical ITTF table-length meters
-    (`x_m in [-1.37, +1.37]`, `y_m in [-0.7625, +0.7625]`), scaled to centimeter-like units
+    (`x_m in [-1.37, +1.37]`, `y_m in [-0.7625, +0.7625]`), scaled to centimeter units
     (`x_cm = x_m * 100.0`) so both 40-deg rear-corner and 90-deg side-view videos work
-    with identical kinematics!
+    with identical kinematics.
+
+    Includes two real-gym physics guards:
+      1. `require_table_corridor`: a valid ball flight must span >= 45 cm horizontally
+         AND pass through the central table corridor (`|x_m| <= 0.85 m`), eliminating
+         arm/shoe/body jitter behind the endline.
+      2. Optional `audio_env`: when 48 kHz high-pass impact peaks are available, snaps
+         contact estimates within +/- 5 frames to the sharpest local acoustic spike.
     """
     if not track_px:
         return []
@@ -232,26 +241,111 @@ def detect_gap_bridged_hits_metric(
     pts = np.array([[[float(track_px[f][0]), float(track_px[f][1])]] for f in frames], dtype=np.float32)
     mapped = cv2.perspectiveTransform(pts, np.asarray(H_px_to_m, dtype=np.float32))[:, 0, :]
 
-    # Convert meters to "cm" (table length = 274 cm) and keep points inside generous +/- 3.5m court
+    # Convert meters to "cm" (table length = 274 cm) and keep points inside +/- 2.6m court
     metric_track: dict[int, tuple[float, float]] = {}
     for f, (xm, ym) in zip(frames, mapped):
-        if -3.6 <= xm <= 3.6 and -2.6 <= ym <= 2.6:
+        if -2.8 <= xm <= 2.8 and -1.8 <= ym <= 1.8:
             metric_track[int(f)] = (float(xm * 100.0), float(ym * 100.0))
 
-    # Calibrated metric velocity floors (table length 274 cm; rally ball ~ 4-25 m/s = 3.3-20 cm/f @120fps)
-    return detect_gap_bridged_hits(
+    if not metric_track:
+        return []
+
+    scale = float(fps) / 120.0
+    s_gap_split = max(2, int(round(10 * scale)))
+    s_max_occ = max(6, int(round(85 * scale)))
+    s_rally_gap = max(15, int(round(150 * scale)))
+    s_lead = max(1, int(round(12 * scale)))
+    s_nms = max(6, int(round(28 * scale)))
+    s_vmin = 2.0 / max(scale, 1e-4)       # >= 2.4 m/s horizontal ball flight
+    s_vserve = 2.4 / max(scale, 1e-4)
+    s_rev_vmin = 1.6 / max(scale, 1e-4)
+    s_min_len = 3 if scale >= 0.4 else 2
+
+    tracklets = _split_monotonic_tracklets(
         metric_track,
-        max_occlusion_gap=85,
-        rally_gap=150,
-        v_min=1.2,
-        v_serve_min=1.8,
-        serve_lead_frames=14,
-        nms_frames=22,
-        fps=fps,
-        min_dx=18.0,
-        rev_vmin=1.0,
-        gap_split=10,
+        gap_split=s_gap_split,
+        min_len=s_min_len,
+        smooth_w=5 if scale >= 0.75 else 3,
+        rev_vmin=s_rev_vmin,
     )
+    if not tracklets:
+        return []
+
+    flights: list[dict[str, Any]] = []
+    for tf, tx in tracklets:
+        n = len(tf)
+        k_end = min(max(3, int(round(8 * scale))), n)
+        v_start = _fit_slope(tf[:k_end].astype(np.float64), tx[:k_end])
+        v_end = _fit_slope(tf[-k_end:].astype(np.float64), tx[-k_end:])
+        dx_tot = abs(float(tx[-1] - tx[0]))
+        if max(abs(v_start), abs(v_end)) < s_vmin or dx_tot < 45.0:
+            continue
+        # Real cross-table physics guard: trajectory must enter the central table corridor
+        # (arms/shoes oscillating behind the endline at |x_cm| > 110 never cross the net!)
+        if require_table_corridor:
+            min_abs_x = float(np.min(np.abs(tx)))
+            crosses_net = (float(np.min(tx)) < 25.0) and (float(np.max(tx)) > -25.0)
+            if min_abs_x > 85.0 or (not crosses_net and dx_tot < 90.0):
+                continue
+        flights.append(
+            {
+                "t0": int(tf[0]),
+                "t1": int(tf[-1]),
+                "x0": float(tx[0]),
+                "x1": float(tx[-1]),
+                "v_start": v_start,
+                "v_end": v_end,
+                "len": n,
+            }
+        )
+
+    if not flights:
+        return []
+
+    proposals: list[dict[str, Any]] = []
+    min_serve_len = 4 if scale >= 0.75 else 3
+
+    for i, fl in enumerate(flights):
+        prev_gap = fl["t0"] - flights[i - 1]["t1"] if i > 0 else 999999
+        if prev_gap >= s_rally_gap and abs(fl["v_start"]) >= s_vserve and fl["len"] >= min_serve_len:
+            side = "left" if fl["v_start"] > 0 else "right"
+            f_est = max(0, fl["t0"] - s_lead)
+            proposals.append({"frame": int(f_est), "side": side, "kind": "serve"})
+
+    for i in range(len(flights) - 1):
+        a, b = flights[i], flights[i + 1]
+        gap = b["t0"] - a["t1"]
+        if gap > s_max_occ or gap < -2:
+            continue
+        v1, v2 = a["v_end"], b["v_start"]
+        if v1 * v2 >= 0:
+            continue
+        if abs(v1) < s_vmin or abs(v2) < s_vmin:
+            continue
+        t_int = ((b["x0"] - a["x1"]) + v1 * a["t1"] - v2 * b["t0"]) / (v1 - v2)
+        t_hit = int(round(float(np.clip(t_int, a["t1"] - 1, b["t0"] + 1))))
+        side = "left" if (v1 < 0 and v2 > 0) else "right"
+        proposals.append({"frame": t_hit, "side": side, "kind": "in_play"})
+
+    # Snap contact frame to sharpest local high-pass acoustic impact peak (+/- 5 frames @60fps)
+    if audio_env is not None and len(audio_env) > 0:
+        snap_r = max(3, int(round(0.09 * fps)))
+        for p in proposals:
+            f0 = int(p["frame"])
+            lo = max(0, f0 - snap_r)
+            hi = min(len(audio_env), f0 + snap_r + 1)
+            if hi > lo:
+                seg = audio_env[lo:hi]
+                peak_idx = int(np.argmax(seg))
+                if float(seg[peak_idx]) >= 0.85:
+                    p["frame"] = lo + peak_idx
+
+    proposals.sort(key=lambda d: (d["frame"], 0 if d["kind"] == "in_play" else 1))
+    dedup: list[dict[str, Any]] = []
+    for p in proposals:
+        if not dedup or (p["frame"] - dedup[-1]["frame"] >= s_nms):
+            dedup.append(p)
+    return dedup
 
 
 def group_hits_into_rallies(

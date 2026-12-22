@@ -27,6 +27,7 @@ export const VideoUploadCalibrator: React.FC<Props> = ({ lang, apiOnline, onAnal
   const [job, setJob] = useState<VideoJobStatus | null>(null);
   const [corners, setCorners] = useState<number[][]>([]);
   const [playZonePoly, setPlayZonePoly] = useState<number[][]>([]);
+  const [netLine, setNetLine] = useState<number[][]>([]);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -41,26 +42,33 @@ export const VideoUploadCalibrator: React.FC<Props> = ({ lang, apiOnline, onAnal
     img.src = resolveApiMediaUrl(job.frame0_url);
     img.onload = () => {
       frameImgRef.current = img;
-      drawCanvas(img, corners, playZonePoly);
+      drawCanvas(img, corners, playZonePoly, netLine);
     };
   }, [job?.job_id]);
 
-  // Redraw canvas whenever corners or Play-Zone mask update
+  // Redraw canvas whenever corners, Play-Zone mask, or Net Line update
   useEffect(() => {
     if (frameImgRef.current) {
-      drawCanvas(frameImgRef.current, corners, playZonePoly);
+      drawCanvas(frameImgRef.current, corners, playZonePoly, netLine);
     }
-  }, [corners, playZonePoly]);
+  }, [corners, playZonePoly, netLine]);
 
-  // Fetch Play-Zone mask preview as soon as 4 corners are clicked
+  // Fetch Play-Zone mask + auto-oriented Net Line preview as soon as 4 corners are clicked
   useEffect(() => {
     if (!job || corners.length !== 4) {
       setPlayZonePoly([]);
+      setNetLine([]);
       return;
     }
     previewPlayZoneApi(job.video_meta.width, job.video_meta.height, corners)
-      .then((poly) => setPlayZonePoly(poly))
-      .catch(() => setPlayZonePoly([]));
+      .then((res) => {
+        setPlayZonePoly(res.play_zone_polygon_px);
+        setNetLine(res.net_line_px);
+      })
+      .catch(() => {
+        setPlayZonePoly([]);
+        setNetLine([]);
+      });
   }, [corners, job]);
 
   // Poll job status while analyzing
@@ -93,7 +101,7 @@ export const VideoUploadCalibrator: React.FC<Props> = ({ lang, apiOnline, onAnal
     return () => window.clearInterval(timer);
   }, [job?.job_id, job?.stage]);
 
-  const drawCanvas = (img: HTMLImageElement, pts: number[][], poly: number[][]) => {
+  const drawCanvas = (img: HTMLImageElement, pts: number[][], poly: number[][], net: number[][]) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const maxW = 680;
@@ -146,6 +154,16 @@ export const VideoUploadCalibrator: React.FC<Props> = ({ lang, apiOnline, onAnal
       }
       if (pts.length === 4) ctx.closePath();
       ctx.stroke();
+
+      // Draw auto-oriented yellow Net Line so coach can verify table length axis in 1 second
+      if (net.length === 2) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(net[0][0] * scale, net[0][1] * scale);
+        ctx.lineTo(net[1][0] * scale, net[1][1] * scale);
+        ctx.stroke();
+      }
 
       pts.forEach(([x, y], idx) => {
         const sx = x * scale;

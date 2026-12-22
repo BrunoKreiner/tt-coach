@@ -74,6 +74,36 @@ COARSE_3WAY_MAP = {
 }
 
 
+def compute_active_player_square_crop(
+    frame_shape: tuple[int, int],
+    corners_px: list[list[float]] | np.ndarray,
+    side: str,
+) -> tuple[int, int, int, int]:
+    """
+    Computes an undistorted 1:1 square crop `(x1, y1, x2, y2)` framing the active hitting
+    player and their half of the table using the auto-oriented ITTF homography (`x_m = ±1.85 m`
+    standing zone + `x_m = ±1.37 m` endline), matching `extract_stroke_clips.py` framing across
+    both 90-deg side views and 40-deg rear-corner club tripods.
+    """
+    h, w = int(frame_shape[0]), int(frame_shape[1])
+    _, H_m_to_px = compute_ittf_homography(corners_px)
+    xm_stand = -1.85 if side == "left" else +1.85
+    xm_end = -1.37 if side == "left" else +1.37
+
+    pts_m = np.array([[[xm_stand, 0.0]], [[xm_end, 0.0]]], dtype=np.float32)
+    pts_px = cv2.perspectiveTransform(pts_m, H_m_to_px)[:, 0, :]
+    st_px, end_px = pts_px[0], pts_px[1]
+
+    side_px = int(round(min(h, w) * 0.72))
+    side_px = max(224, min(side_px, min(h, w)))
+    cx = int(round(0.65 * float(st_px[0]) + 0.35 * float(end_px[0])))
+    cy = int(round(0.65 * float(st_px[1]) + 0.35 * float(end_px[1]) - 0.24 * side_px))
+
+    x1 = max(0, min(w - side_px, cx - side_px // 2))
+    y1 = max(0, min(h - side_px, cy - side_px // 2))
+    return x1, y1, x1 + side_px, y1 + side_px
+
+
 def extract_16frame_stroke_clip(
     cap: cv2.VideoCapture,
     center_frame: int,
@@ -81,11 +111,13 @@ def extract_16frame_stroke_clip(
     total_frames: int,
     window_s: float = 0.375,
     size: int = 224,
+    crop_box: tuple[int, int, int, int] | None = None,
 ) -> np.ndarray:
     """
     Extracts an exact `window_s` (375 ms) clip centered on `center_frame`,
     uniformly resampled to 16 RGB frames of shape `(16, size, size, 3)` uint8.
-    Works identically across 30 fps, 60 fps, and 120 fps videos.
+    When `crop_box=(x1, y1, x2, y2)` is supplied, crops an undistorted 1:1 square
+    around the active hitting player before resizing to `size x size`.
     """
     half_f = 0.5 * window_s * max(fps, 1.0)
     f_start = max(0.0, float(center_frame) - half_f)
@@ -95,7 +127,6 @@ def extract_16frame_stroke_clip(
     sample_idxs = np.round(np.linspace(f_start, f_end, 16)).astype(int)
     sample_idxs = np.clip(sample_idxs, 0, max(total_frames - 1, 0))
 
-    # Read unique frames sequentially to minimize seeks
     unique_f = sorted(set(int(x) for x in sample_idxs))
     cache: dict[int, np.ndarray] = {}
     if unique_f:
@@ -109,6 +140,9 @@ def extract_16frame_stroke_clip(
             if not ok or bgr is None:
                 break
             if cur in target_set:
+                if crop_box is not None:
+                    x1, y1, x2, y2 = crop_box
+                    bgr = bgr[y1:y2, x1:x2]
                 rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
                 resized = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_AREA)
                 cache[cur] = resized
@@ -341,17 +375,34 @@ class Step3hGpuEngine:
         kpts_all = np.zeros((n, 16, 17, 3), dtype=np.float32)
         anchors = (0, 8, 15)
 
-        for ci, (frames, side) in enumerate(zip(clips_uint8, sides)):
-            imgs_t = [torch.from_numpy(frames[a]).permute(2, 0, 1).float().to(self.device) / 255.0 for a in anchors]
-            preds = self.det_model(imgs_t)
-            for pred, a in zip(preds, anchors):
+        # Stage A: Batched FasterRCNN-MNv3 over all clip anchor frames (0, 8, 15) for 3x faster GPU utilization
+        det_imgs: list[torch.Tensor] = []
+        det_meta: list[tuple[int, int, str]] = []
+
+        def _flush_det() -> None:
+            if not det_imgs:
+                return
+            preds = self.det_model([im.to(self.device) for im in det_imgs])
+            for pred, (ci, a, side) in zip(preds, det_meta):
                 boxes_all[ci, a] = _pick_active_player_box(
                     pred["boxes"].cpu().numpy(),
                     pred["scores"].cpu().numpy(),
                     pred["labels"].cpu().numpy(),
                     side,
                 )
-            # Linearly interpolate boxes across 0..8 and 8..15
+            det_imgs.clear()
+            det_meta.clear()
+
+        for ci, (frames, side) in enumerate(zip(clips_uint8, sides)):
+            for a in anchors:
+                det_imgs.append(torch.from_numpy(frames[a]).permute(2, 0, 1).float() / 255.0)
+                det_meta.append((ci, a, side))
+                if len(det_imgs) >= 24:
+                    _flush_det()
+        _flush_det()
+
+        # Stage B: Interpolate boxes + batched ViTPose per clip
+        for ci, frames in enumerate(clips_uint8):
             for t in range(1, 8):
                 alpha = t / 8.0
                 boxes_all[ci, t] = (1.0 - alpha) * boxes_all[ci, 0] + alpha * boxes_all[ci, 8]
@@ -359,7 +410,6 @@ class Step3hGpuEngine:
                 alpha = (t - 8) / 7.0
                 boxes_all[ci, t] = (1.0 - alpha) * boxes_all[ci, 8] + alpha * boxes_all[ci, 15]
 
-            # Batched ViTPose over all 16 frames of this clip
             pil_list = [Image.fromarray(frames[t]) for t in range(16)]
             box_list = [[boxes_all[ci, t].tolist()] for t in range(16)]
             inputs = self.vitpose_proc(pil_list, boxes=box_list, return_tensors="pt").to(self.device)
@@ -617,6 +667,7 @@ def run_full_match_pipeline(
     play_mask, play_poly = build_play_zone_mask((h, w), corners_px)
     audio_env, audio_ok = extract_highpass_audio_peaks(video_path, fps, n_frames)
 
+    t_trim0 = time.perf_counter()
     active_windows = scan_active_rally_windows(
         video_path,
         play_mask,
@@ -624,10 +675,12 @@ def run_full_match_pipeline(
         audio_env=audio_env if audio_ok else None,
         progress_cb=lambda p: _emit("pass1_mask_trim", 5.0 + 20.0 * p),
     )
+    pass1_trim_s = round(time.perf_counter() - t_trim0, 2)
     active_frames = sum(b - a + 1 for a, b in active_windows)
     trimmed_pct = round(100.0 * (1.0 - active_frames / max(n_frames, 1)), 1)
 
     _emit("pass1_ball_track", 26.0, {"active_windows": len(active_windows), "dead_time_trimmed_pct": trimmed_pct})
+    t_trk0 = time.perf_counter()
     tracker: BallTracker = ball_tracker or WasbBallTracker()
     ball_track = tracker.track_windows(
         video_path,
@@ -636,8 +689,15 @@ def run_full_match_pipeline(
         fps=fps,
         progress_cb=lambda p: _emit("pass1_ball_track", 26.0 + 24.0 * p),
     )
+    pass1_track_s = round(time.perf_counter() - t_trk0, 2)
 
-    hits_raw = detect_gap_bridged_hits_metric(ball_track, H_px_to_m, fps=fps)
+    hits_raw = detect_gap_bridged_hits_metric(
+        ball_track,
+        H_px_to_m,
+        fps=fps,
+        audio_env=audio_env if audio_ok else None,
+        require_table_corridor=True,
+    )
     # If very quiet/short video had motion but zero reversal hits, fall back to active-window midpoint clip
     if not hits_raw and active_windows:
         mid_f = int(0.5 * (active_windows[0][0] + active_windows[0][1]))
@@ -652,14 +712,28 @@ def run_full_match_pipeline(
         {"n_rallies": len(rallies), "n_strokes": len(annotated_hits), "tracker": tracker.name},
     )
 
-    # Extract 16-frame 375ms clips + build 14-d ball triad features
+    # Precompute undistorted 1:1 square active-player crop boxes for left & right sides
+    crop_by_side = {
+        "left": compute_active_player_square_crop((h, w), corners_px, "left"),
+        "right": compute_active_player_square_crop((h, w), corners_px, "right"),
+    }
+
+    # Extract 16-frame 375ms undistorted square player clips + build 14-d ball triad features
+    t_gpu0 = time.perf_counter()
     cap = cv2.VideoCapture(str(video_path))
     clips_uint8: list[np.ndarray] = []
     ball_feats_list: list[np.ndarray] = []
     zones_list: list[str | None] = []
     try:
         for i, hit in enumerate(annotated_hits):
-            clip_arr = extract_16frame_stroke_clip(cap, int(hit["frame"]), fps=fps, total_frames=max(n_frames, 1))
+            side = str(hit.get("side", "left"))
+            clip_arr = extract_16frame_stroke_clip(
+                cap,
+                int(hit["frame"]),
+                fps=fps,
+                total_frames=max(n_frames, 1),
+                crop_box=crop_by_side.get(side, crop_by_side["left"]),
+            )
             clips_uint8.append(clip_arr)
             bf, zone_3x3 = build_ball_triad_feature_14(
                 hit,
@@ -745,6 +819,7 @@ def run_full_match_pipeline(
         )
 
     elapsed_s = round(time.perf_counter() - t0, 2)
+    pass2_gpu_s = round(time.perf_counter() - t_gpu0, 2)
     bundle = {
         "schema_version": "stage8_full_match_sota_v1",
         "job_id": job_id,
@@ -760,6 +835,9 @@ def run_full_match_pipeline(
             "play_zone_polygon_px": play_poly,
             "tracker": tracker.name,
             "dead_time_trimmed_pct": trimmed_pct,
+            "pass1_trim_s": pass1_trim_s,
+            "pass1_track_s": pass1_track_s,
+            "pass2_gpu_s": pass2_gpu_s,
             "elapsed_s": elapsed_s,
         },
         "model_summary": {
